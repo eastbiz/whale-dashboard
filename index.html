@@ -3624,6 +3624,7 @@ function card(r, bg, accent) {
   var pnlColor = (r.pnl_dollar||0) >= 0 ? '#166534' : '#991b1b';
   var _markStale = r.mark_src && r.mark_src !== 'chain' && r.mark_src !== 'chain_near';
   if (_markStale) pnlColor = '#92400e';
+  var pnlBg = pnlTileBg(r.pnl_dollar, _markStale);
   var beColor  = (r.dist_to_be_pct||0) <= 3 ? '#991b1b' : (r.dist_to_be_pct||0) <= 8 ? '#92400e' : '#166534';
   var dteColor = (r.dte||0) <= 7 ? '#991b1b' : (r.dte||0) <= 14 ? '#92400e' : '#374151';
   // A88: short options show earnings vs expiry at ANY distance; LEAPS keep
@@ -3643,7 +3644,7 @@ function card(r, bg, accent) {
     +   '<div style="display:flex;gap:16px;flex-wrap:wrap">'
     +     metric('Strike', '$'+r.strike+' &times; '+r.contracts, '#374151')
     +     metric('DTE', (r.dte||0)+' days · '+fmtExpiry(r.expiry), dteColor)
-    +     metric('P&amp;L', _markStale ? '&#9888; price stale &mdash; check live' : fmtPnl(r), pnlColor)
+    +     metric('P&amp;L', _markStale ? '&#9888; price stale &mdash; check live' : fmtPnl(r), pnlColor, pnlBg)
     +     metric('Cushion', (r.dist_to_be_pct||0)+'% · $'+(r.underlying||0)+' vs BE $'+(r.breakeven||0), beColor)
     +     metric('Breakeven', '$'+r.breakeven, '#1e40af')
     +     (r.cso ? metric('Cash obligation', '$'+(r.cso).toLocaleString(), '#374151') : '')
@@ -3657,9 +3658,17 @@ function card(r, bg, accent) {
     + '</div>';
 }
 
-function metric(label, val, color) {
-  return '<div><span style="font-size:10px;color:#6b7280">'+label+' </span>'
+// bg (optional): a light tile behind the whole metric. Used for P&L only, so
+// profit / loss reads at a glance (John, 2026-12-02). Colour = sign (A113):
+// green profit, red loss; amber = stale mark, no sign is known.
+function metric(label, val, color, bg) {
+  var tile = bg ? ' style="background:'+bg+';padding:2px 8px;margin:-2px -8px;border-radius:5px"' : '';
+  return '<div'+tile+'><span style="font-size:10px;color:#6b7280">'+label+' </span>'
     + '<span style="font-size:12px;font-weight:600;color:'+color+'">'+val+'</span></div>';
+}
+
+function pnlTileBg(pnl, stale) {
+  return stale ? '#fef3c7' : (pnl || 0) >= 0 ? '#dcfce7' : '#fee2e2';
 }
 
 function toggleSafe() {
@@ -3810,7 +3819,7 @@ function renderActionsTable() {
         + '<div style="font-size:10px;color:#6b7280;white-space:nowrap">$' + Math.round(d.totalCredit).toLocaleString() + ' credit</div></td>'
       + '<td style="padding:6px 5px;text-align:right;font-family:monospace' + (stale ? ';color:#92400e' : '') + '">$' + (r.mark || 0).toFixed(2)
         + (stale ? '<div style="font-size:9px;color:#92400e;white-space:nowrap">stale</div>' : '') + '</td>'
-      + '<td style="padding:6px 5px;text-align:right;font-family:monospace;font-weight:700;color:' + pnlColor + '">'
+      + '<td style="padding:6px 5px;text-align:right;font-family:monospace;font-weight:700;color:' + pnlColor + ';background:' + pnlTileBg(r.pnl_dollar, stale) + '">'
         + fmtPct((r.profit_pct_raw !== undefined && r.profit_pct_raw !== null) ? r.profit_pct_raw : r.profit_pct)
         + '<div style="font-size:10px">' + (r.pnl_dollar >= 0 ? '+' : '-') + '$' + Math.abs(Math.round(r.pnl_dollar || 0)).toLocaleString() + '</div></td>'
       + '<td style="padding:6px 5px;text-align:right;font-family:monospace;border-left:2px solid #e5e7eb">$' + Math.round(d.remainingVal).toLocaleString()
@@ -3904,7 +3913,7 @@ function renderLeapsPositionsTable() {
         + '<div style="font-size:10px;color:#6b7280;white-space:nowrap">$' + Math.round(totalCost).toLocaleString() + ' paid</div></td>'
       + '<td style="padding:6px 5px;text-align:right;font-family:monospace">$' + (r.mark || 0).toFixed(2)
         + '<div style="font-size:10px;color:#6b7280;white-space:nowrap">$' + Math.round(mktVal).toLocaleString() + '</div></td>'
-      + '<td style="padding:6px 5px;text-align:right;font-family:monospace;font-weight:700;color:' + pnlColor + '">'
+      + '<td style="padding:6px 5px;text-align:right;font-family:monospace;font-weight:700;color:' + pnlColor + ';background:' + pnlTileBg(r.pnl_dollar, false) + '">'
         + _fmtPctCell(r.profit_pct)
         + '<div style="font-size:10px">' + (r.pnl_dollar >= 0 ? '+' : '-') + '$' + Math.abs(Math.round(r.pnl_dollar || 0)).toLocaleString() + '</div></td>'
       + '<td style="padding:6px 5px;text-align:right;font-family:monospace">$' + (r.underlying || 0).toFixed(2)
