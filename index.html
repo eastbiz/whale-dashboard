@@ -454,6 +454,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
             </tr>
           </thead>
           <tbody id="actions-tbody"><tr><td colspan="14" style="text-align:center;padding:30px;color:#6b7280">Loading...</td></tr></tbody>
+          <tfoot id="actions-tfoot"></tfoot>
         </table>
       </div>
     </div>
@@ -3774,6 +3775,8 @@ var _tickerCell = function(r) {
 function renderActionsTable() {
   var tbody = document.getElementById('actions-tbody');
   if (!tbody) return;
+  var tfoot = document.getElementById('actions-tfoot');
+  if (tfoot) tfoot.innerHTML = '';
   if (!data || !data.position_actions) {
     tbody.innerHTML = '<tr><td colspan="14" style="text-align:center;padding:30px;color:#6b7280">No position data — run a scan first</td></tr>';
     return;
@@ -3851,6 +3854,73 @@ function renderActionsTable() {
   }).join('');
 
   tbody.innerHTML = html;
+  if (tfoot) tfoot.innerHTML = actionsTotalRow(rows, accountFilter);
+}
+
+// Total row under the CSP/CC table (John, 2026-12-02: "make total in the
+// bottom ... the absolute profit or loss from all open positions"). Same
+// rule as openCspPnl(): only live chain prices (chain / chain_near) are
+// summed; a row on a broker mark (can be a day old) is left out and named.
+// P&L = sum of the rows' own pnl_dollar, so the total equals the column.
+// Follows the account filter, like the rows above it.
+function actionsTotalRow(rows, accountFilter) {
+  var isPriced = function(r) { return r.mark_src === 'chain' || r.mark_src === 'chain_near'; };
+  var priced   = rows.filter(isPriced);
+  var unpriced = rows.filter(function(r) { return !isPriced(r); });
+  var credit = 0, close = 0, pnl = 0, byType = {};
+  priced.forEach(function(r) {
+    var c = (r.premium_received || 0) * (r.contracts || 0) * 100;
+    var p = r.pnl_dollar || 0;
+    credit += c;
+    close  += (r.mark || 0) * (r.contracts || 0) * 100;
+    pnl    += p;
+    var t = byType[r.type] || (byType[r.type] = { n: 0, credit: 0, pnl: 0 });
+    t.n++; t.credit += c; t.pnl += p;
+  });
+  var money = function(v) { return (v >= 0 ? '+' : '-') + '$' + Math.abs(Math.round(v)).toLocaleString(); };
+  var pctOf = function(v, base) { return base > 0 ? ((v >= 0 ? '+' : '') + (v / base * 100).toFixed(1) + '%') : ''; };
+  var bg  = '#f9fafb';
+  var td  = 'padding:8px 5px;background:' + bg + ';';
+  var nil = '<td style="' + td + '"></td>';
+  var pnlCol = pnl >= 0 ? '#166534' : '#991b1b';
+
+  var who = unpriced.length
+    ? priced.length + ' of ' + rows.length + ' priced'
+    : rows.length + ' position' + (rows.length !== 1 ? 's' : '');
+  var notes = [];
+  var types = Object.keys(byType).sort();
+  if (types.length > 1) {
+    notes.push(types.map(function(k) {
+      var t = byType[k];
+      return '<span style="white-space:nowrap">' + escHtml(k) + ' (' + t.n + '): '
+        + '<b style="color:' + (t.pnl >= 0 ? '#166534' : '#991b1b') + '">' + money(t.pnl) + '</b>'
+        + ' <span style="color:#6b7280">' + pctOf(t.pnl, t.credit) + ' of credit</span></span>';
+    }).join(' &middot; '));
+  }
+  if (unpriced.length) {
+    notes.push('<span style="color:#92400e">Left out, no live price this scan: '
+      + unpriced.map(function(r) { return escHtml(r.ticker) + ' $' + r.strike + ' ' + escHtml(r.type || ''); }).join(', ')
+      + '</span>');
+  }
+
+  return '<tr style="border-top:2px solid #e5e7eb">'
+    + '<td class="stick" style="' + td + 'font-weight:800">Total'
+      + '<div style="font-size:10px;font-weight:400;color:#6b7280;white-space:nowrap">' + who + '</div></td>'
+    + '<td style="' + td + 'font-size:11px;color:#4b5563">' + (accountFilter === 'ALL' ? 'All' : escHtml(accountFilter)) + '</td>'
+    + nil + nil + nil
+    + '<td style="' + td + 'text-align:right;font-family:monospace;font-weight:600">$' + Math.round(credit).toLocaleString()
+      + '<div style="font-size:10px;font-weight:400;color:#6b7280">credit</div></td>'
+    + nil
+    + (priced.length
+      ? '<td style="padding:8px 5px;text-align:right;font-family:monospace;font-weight:800;color:' + pnlCol + ';background:' + pnlTileBg(pnl, false) + '">'
+        + money(pnl)
+        + '<div style="font-size:10px;font-weight:600;white-space:nowrap">' + pctOf(pnl, credit) + ' of credit</div></td>'
+      : '<td style="' + td + 'text-align:right;color:#92400e">n/a</td>')
+    + '<td style="' + td + 'text-align:right;font-family:monospace;font-weight:600;border-left:2px solid #e5e7eb">$' + Math.round(close).toLocaleString()
+      + '<div style="font-size:10px;font-weight:400;color:#6b7280">to close all</div></td>'
+    + nil + nil + nil + nil
+    + '<td style="' + td + 'font-size:11px;color:#374151;line-height:1.5">' + notes.join('<br>') + '</td>'
+    + '</tr>';
 }
 
 // Long LEAPS calls. Deliberately a different column set from the CSP/CC table:
