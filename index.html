@@ -3625,7 +3625,7 @@ function card(r, bg, accent) {
   var _markStale = r.mark_src && r.mark_src !== 'chain' && r.mark_src !== 'chain_near';
   if (_markStale) pnlColor = '#92400e';
   var pnlBg = pnlTileBg(r.pnl_dollar, _markStale);
-  var beColor  = (r.dist_to_be_pct||0) <= 3 ? '#991b1b' : (r.dist_to_be_pct||0) <= 8 ? '#92400e' : '#166534';
+  var beColor  = cushionColor(r.dist_to_be_pct);
   var dteColor = (r.dte||0) <= 7 ? '#991b1b' : (r.dte||0) <= 14 ? '#92400e' : '#374151';
   // A88: short options show earnings vs expiry at ANY distance; LEAPS keep
   // the old near-term zone badge (P24 — earnings does not threaten a LEAP).
@@ -3669,6 +3669,19 @@ function metric(label, val, color, bg) {
 
 function pnlTileBg(pnl, stale) {
   return stale ? '#fef3c7' : (pnl || 0) >= 0 ? '#dcfce7' : '#fee2e2';
+}
+
+// Short-option Cushion = stock vs breakeven, signed so positive is the safe
+// side for CSP and CC alike: at today's price, held to expiry, the option
+// ends in a profit (> 0) or a loss (< 0). Colour = sign (A113/A116, John
+// 2026-12-02): red past breakeven, orange 0 to under 8% (one 8% day - the
+// system's real-move size - can flip it), green 8% or more. Was red at
+// <= 3%, so a positive +2.3% read red. Not used by the LEAPS table (its
+// cushion has the opposite economics and its own sign rule).
+var CUSHION_THIN_PCT = 8;
+function cushionColor(p) {
+  if (p === null || p === undefined || isNaN(p)) return '#6b7280';
+  return p < 0 ? '#991b1b' : p < CUSHION_THIN_PCT ? '#d97706' : '#166534';
 }
 
 function toggleSafe() {
@@ -3788,7 +3801,7 @@ function renderActionsTable() {
   var actionColor = function(a) { return (a === 'DEFENSIVE' || a === 'BIG MOVE') ? '#991b1b' : (a === 'OPTIONAL CLOSE' || a === 'REDUCE') ? '#92400e' : '#6b7280'; };
   var actionBg    = function(a) { return (a === 'DEFENSIVE' || a === 'BIG MOVE') ? '#fee2e2' : (a === 'OPTIONAL CLOSE' || a === 'REDUCE') ? '#fef3c7' : '#f3f4f6'; };
   var dteColor    = function(d) { return (d || 0) <= 7 ? '#991b1b' : (d || 0) <= 14 ? '#92400e' : '#374151'; };
-  var beColor     = function(p) { return (p || 0) <= 3 ? '#991b1b' : (p || 0) <= 8 ? '#92400e' : '#166534'; };
+  var beColor     = cushionColor;
   // Direction matters: a big underlying drop is bad for a CSP (assignment risk) but fine for a CC;
   // a big rally is bad for a CC (called-away risk) but fine for a CSP.
   var moveColor = function(r, val) {
