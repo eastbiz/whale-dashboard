@@ -177,10 +177,11 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
       <div class="g4">
         <div class="metric"><div class="metric-lbl">VIX</div><div class="metric-val" id="vix-val">&#8212;</div><div class="metric-sub" id="vix-sub">&#8212;</div></div>
         <div class="metric"><div class="metric-lbl">S&amp;P 500</div><div class="metric-val" id="spy-val" style="color:#1e40af">&#8212;</div><div class="metric-sub" id="spy-sub">&#8212;</div></div>
-        <!-- A55: counts only rows at/near John's own targets (in_zone), per mode.
-             Same predicate as the 🎯 At / Near Target filter — keep them identical. -->
+        <!-- A119: counts only GREEN rows — AT John's own target (zone_tier "AT"),
+             per mode. Same predicate (isGreenRow) as the 🟢 At target filter
+             that the click-through turns on — keep them identical (EX-27). -->
         <div class="metric" id="opp-tile" onclick="gotoActionable()" style="cursor:pointer"
-             title="Names at or near your own buy/sell targets, counted once per strategy — the same rule as the &#x1F3AF; At / Near Target filter. One name = one count even when it has many band/expiry rows. Click to see the cards.">
+             title="Names AT your own target only (green): at or below Buy Below for CSP / LEAPS, at or above Sell Above for CC / Spike CC. Near-target (yellow) names are not counted. One name = one count per strategy, even when it has many band/expiry rows. Click to see the cards.">
           <div class="metric-lbl">Actionable Today</div><div class="metric-val" id="opp-count">0</div><div class="metric-sub" id="opp-sub">from last scan</div></div>
         <div class="metric"><div class="metric-lbl">Positions</div><div class="metric-val" id="port-val" style="font-size:18px">&#8212;</div><div class="metric-sub">holdings tracked</div></div>
       </div>
@@ -276,6 +277,12 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
               style="margin-left:auto;background:#fff;border:1px solid #d1d5db;color:#4b5563"
               title="Show only what has reached your own buy/sell target, or is close to it.&#10;CSP: at or below Buy Below (near = within 5% above).&#10;CC: at or above Sell Above (near = within 8% below).&#10;LEAPS: at or below Buy Below, or inside the growth allowance for that contract's expiry.&#10;Convexity is exempt — a far-OTM long call has no assignment risk.">
         &#x1F3AF; At / Near Target
+      </button>
+      <!-- A119: green only — the rows the Actionable Today tile counts -->
+      <button id="at-target-toggle" class="outline-btn" onclick="toggleAtTarget(this)"
+              style="background:#fff;border:1px solid #d1d5db;color:#4b5563"
+              title="Show only what is AT your own target (the green &#x1F3AF; At target badge):&#10;CSP / LEAPS: at or below Buy Below.&#10;CC / Spike CC: at or above Sell Above.&#10;Near-target rows and Convexity (no target) are hidden.&#10;This is the rule the Actionable Today tile counts by.">
+        &#x1F7E2; At target
       </button>
     </div>
     <!-- Price Watch panel -->
@@ -1697,13 +1704,15 @@ function renderMarket() {
     ? 'Above 200MA — normal environment'
     : 'Below 200MA ($' + (m.spy_ma200||0).toFixed(0) + ') — reduce risk';
 
-  // A55: the tile counts only rows AT/NEAR John's own targets — in_zone === true,
-  // the exact predicate the 🎯 At / Near Target filter uses in renderOpps(). Keep
-  // the two identical, or the tile promises cards the filter then hides (EX-27).
-  // The old headline ("73 · 18 execution ready") was noise: 61 rows were
-  // out-of-zone LEAPS, and 11 of the 18 "execution ready" were out of zone too.
+  // A55: the tile counts only rows at John's own targets. The old headline
+  // ("73 · 18 execution ready") was noise: 61 rows were out-of-zone LEAPS.
+  // A119 (John, 2026-12-04: "show just items which are in GREEN"): AT only —
+  // isGreenRow(), the predicate the 🟢 At target filter uses in renderOpps()
+  // and that gotoActionable() turns on. NEAR (yellow) and EXEMPT (Convexity,
+  // cc_only spike CC under its sell_above) no longer count. Keep the tile and
+  // the filter identical, or the tile promises cards the filter hides (EX-27).
   const allOpps = data.review_candidates || data.dashboard_opportunities || data.opportunities || [];
-  const inZone = allOpps.filter(function(o){ return o.in_zone === true; });
+  const inZone = allOpps.filter(isGreenRow);
   // Count NAMES per strategy, not rows (John, 2026-09-16). A61 made LEAPS one
   // row per band per expiry, so 3 in-zone names read as "34 LEAPS" and the
   // headline hit 40+ — row fan-out is presentation detail, not opportunities.
@@ -1946,6 +1955,13 @@ function renderMarket() {
 // cc_only spike CCs; convexity has no target, EX-15), then score desc, then
 // annualized (spike CCs carry no score). Out-of-zone rows keep the scanner's
 // own per-mode order (Array sort is stable).
+// A119: GREEN = the scanner's AT tier — at/below buy_under (CSP, Post-Drop,
+// LEAPS) or at/above sell_above (CC, PIO, Spike CC). The same green as the
+// "🎯 At target" card badge and the Price Watch IN_ZONE tiles. Never re-derive
+// it from price here: the tier comes from compute_in_zone in the scanner.
+function isGreenRow(o) {
+  return o.in_zone === true && o.zone_tier === 'AT';
+}
 function zoneRank(o) {
   if (o.in_zone !== true) return 9;
   return o.zone_tier === 'AT' ? 0 : o.zone_tier === 'NEAR' ? 1 : 2;
@@ -1979,7 +1995,12 @@ function renderOpps() {
   // long call carries no assignment risk, so buy_under does not apply (EX-15).
   // There is no IV override any more: it used to let out-of-zone rows through
   // on high IVP, and on 2026-08-13 every row the filter kept was out of zone.
-  if (window.inZoneOnly) {
+  // A119: 🟢 At target is the stricter filter (AT only, the tile's rule); the
+  // two buttons are exclusive, so at most one of these branches runs.
+  var _preZoneN = filtered.length;
+  if (window.atTargetOnly) {
+    filtered = filtered.filter(isGreenRow);
+  } else if (window.inZoneOnly) {
     filtered = filtered.filter(function(o){
       // Strict: only show if the scanner explicitly set in_zone = true.
       // Anything else (undefined, false) is hidden.
@@ -2125,7 +2146,14 @@ function renderOpps() {
   }
 
   if (!filtered.length) {
-    grid.innerHTML = '<div class="empty">No ' + (currentFilter === 'all' ? '' : currentFilter + ' ') + 'opportunities in the last scan.</div>';
+    // A119: say when the target filter hid rows — "no opportunities" would be
+    // false when the scan has rows that are only near (or off) target.
+    var _zf = window.atTargetOnly ? '&#x1F7E2; At target' : window.inZoneOnly ? '&#x1F3AF; At / Near Target' : '';
+    var _hid = (_zf && _preZoneN > 0)
+      ? ' ' + _preZoneN + ' row' + (_preZoneN > 1 ? 's' : '') + ' not at target hidden by the ' + _zf + ' filter.'
+      : '';
+    grid.innerHTML = '<div class="empty">No ' + (currentFilter === 'all' ? '' : currentFilter + ' ')
+      + (_zf ? (window.atTargetOnly ? 'at target' : 'at or near target') : 'opportunities') + ' in the last scan.' + _hid + '</div>';
     return;
   }
 
@@ -2456,6 +2484,8 @@ function filterOpps(f, btn) {
   // Phase 1.6: keep In-Zone Only toggle visually independent
   var izBtn = document.getElementById('in-zone-toggle');
   if (izBtn && window.inZoneOnly) izBtn.classList.add('active');
+  var atBtn = document.getElementById('at-target-toggle');
+  if (atBtn && window.atTargetOnly) atBtn.classList.add('active');
   var ctrl = document.getElementById('leaps-table-controls');
   if (ctrl) ctrl.style.display = f === 'LEAPS' ? 'flex' : 'none';
   var cctrl = document.getElementById('convex-table-controls');
@@ -2472,10 +2502,13 @@ function filterOpps(f, btn) {
 // Phase 1.6: In-Zone Only toggle — hides opportunities whose stock price
 // hasn't reached the actionable buy/sell zone yet. State persists in localStorage.
 window.inZoneOnly = (localStorage.getItem('inZoneOnly') === 'true');
-function toggleInZone(btn) {
-  window.inZoneOnly = !window.inZoneOnly;
-  localStorage.setItem('inZoneOnly', window.inZoneOnly ? 'true' : 'false');
-  if (window.inZoneOnly) {
+// A119: 🟢 At target (AT only). Exclusive with 🎯 At / Near: turning one on
+// turns the other off, so the buttons never show a state the cards don't.
+window.atTargetOnly = (localStorage.getItem('atTargetOnly') === 'true');
+if (window.atTargetOnly && window.inZoneOnly) window.inZoneOnly = false;
+function zoneBtnStyle(btn, on) {
+  if (!btn) return;
+  if (on) {
     btn.style.background = '#dbeafe';
     btn.style.borderColor = '#3b82f6';
     btn.style.color = '#1e40af';
@@ -2485,12 +2518,27 @@ function toggleInZone(btn) {
     btn.style.borderColor = '#d1d5db';
     btn.style.color = '#6b7280';
     btn.style.fontWeight = '';
+    btn.classList.remove('active');
   }
+}
+function setZoneFilter(inZone, atTarget) {
+  window.inZoneOnly = inZone;
+  window.atTargetOnly = atTarget;
+  localStorage.setItem('inZoneOnly', inZone ? 'true' : 'false');
+  localStorage.setItem('atTargetOnly', atTarget ? 'true' : 'false');
+  zoneBtnStyle(document.getElementById('in-zone-toggle'), inZone);
+  zoneBtnStyle(document.getElementById('at-target-toggle'), atTarget);
   if (data) renderOpps();
+}
+function toggleInZone(btn) {
+  setZoneFilter(!window.inZoneOnly, false);
+}
+function toggleAtTarget(btn) {
+  setZoneFilter(false, !window.atTargetOnly);
 }
 // A55/A59: click-through from the Market tab's "Actionable Today" tile — open
 // the Opportunities tab showing exactly the rows the tile counted, with the
-// 🎯 At / Near Target filter forced on. The tile itself opens the All view;
+// 🟢 At target filter forced on (A119; was 🎯 At / Near before). The tile itself opens the All view;
 // each breakdown line passes its own mode ('CC', 'SPIKE_CC', …) so the count
 // maps 1:1 onto the cards shown. Reuses filterOpps/toggleInZone so the
 // buttons, table views and localStorage state stay consistent.
@@ -2513,8 +2561,8 @@ function gotoActionable(mode) {
   // in localStorage is untouched and returns on the next page load.
   if (mode === 'LEAPS') leapsExpirySel = [];
   if (btn) filterOpps(mode || 'all', btn);
-  var iz = document.getElementById('in-zone-toggle');
-  if (iz && !window.inZoneOnly) toggleInZone(iz);
+  // A119: the tile counts AT (green) rows only, so open with 🟢 At target on.
+  if (!window.atTargetOnly) setZoneFilter(false, true);
   // A93: land on the counted cards, not on the Price Watch panel above them.
   // On the CC view that panel shows every name above its sell target in
   // green (MSFT/AAPL/PLTR on 2026-10-14) — on a small screen it filled the
@@ -2530,15 +2578,8 @@ function gotoActionable(mode) {
 
 // Apply persisted state on load
 document.addEventListener('DOMContentLoaded', function(){
-  if (window.inZoneOnly) {
-    var btn = document.getElementById('in-zone-toggle');
-    if (btn) {
-      btn.style.background = '#dbeafe';
-      btn.style.borderColor = '#3b82f6';
-      btn.style.color = '#1e40af';
-      btn.style.fontWeight = '600';
-    }
-  }
+  if (window.inZoneOnly)   zoneBtnStyle(document.getElementById('in-zone-toggle'), true);
+  if (window.atTargetOnly) zoneBtnStyle(document.getElementById('at-target-toggle'), true);
 });
 
 var currentPosFilter = 'ALL';
