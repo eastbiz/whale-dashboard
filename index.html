@@ -1134,14 +1134,24 @@ function renderLeapsExpiryButtons(leaps) {
   box.innerHTML = html;
 }
 
-// A72: the CSP expiry ladder on the card — one row per expiry (21-80 days, A110),
-// the contract nearest the delta band's midpoint at each date, so dates
-// compare like for like. ★ = the scanner's pick under John's rule: longest
-// expiry in the 40-55 day window unless a shorter one pays 25% more than
-// its sqrt-time share of the pick's premium. Dollars per contract is the
-// column that decides (P43); † marks
-// a row under the bucket's annualized floor, kept because another expiry
-// clears it. Never parse o.expiry with new Date (A64) — print it as is.
+// A72: the CSP expiry ladder on the card — one row per expiry (21-120 days,
+// A121), the contract nearest the delta band's midpoint at each date, so dates
+// compare like for like. ★ = the scanner's BEST-DEAL pick (A121, John's
+// choice 2026-12-09): the highest "IV" — implied vol at the fill, less half
+// the spread to close, earnings move taken out — with rows within 5% of the
+// best counted as equal and John's 56-90 d preference picking among them.
+// The scanner's rec_reason says which rule decided. † marks a row under the
+// bucket's annualized floor, kept because another expiry clears it. Never
+// parse o.expiry with new Date (A64) — print it as is.
+// A121: the IV the ★ compares (score_iv; pay_iv on rows from before it).
+var LADDER_IV_TIP = 'Pay for the time: implied volatility at the fill price, less half the bid/ask spread (the cost to close early), with the earnings move taken out. Higher = better deal. The star goes to the highest; within 5% counts as equal and your 56-90 day preference decides.';
+function ladderIv(r) {
+  var v = (r.score_iv != null ? r.score_iv : r.pay_iv);
+  if (v == null) return '&#8212;';
+  var raw = (r.pay_iv != null && r.score_iv != null && Math.round(r.pay_iv) !== Math.round(r.score_iv))
+    ? ' title="' + Number(r.pay_iv).toFixed(0) + '% with the earnings move in"' : '';
+  return '<span' + raw + '>' + Number(v).toFixed(0) + '%</span>';
+}
 function renderCspLadder(o) {
   var rows = o.csp_ladder || [];
   if (!rows.length) return '';
@@ -1161,6 +1171,7 @@ function renderCspLadder(o) {
       + td('$' + r.strike, 'right', fw)
       + td('$' + Number(r.premium).toFixed(2), 'right', fw)
       + td('$' + Number(r.premium_per_contract || r.premium * 100).toLocaleString(undefined, {maximumFractionDigits: 0}), 'right', fw + 'color:#065f46')
+      + td(ladderIv(r), 'right', fw)
       + td(Number(r.annualized_return).toFixed(0) + '%' + floor, 'right', fw + (r.below_floor ? 'color:#b45309' : ''))
       + td(r.delta + (r.band_note ? ' <span title="' + escHtml(r.band_note) + '" style="color:#b45309">&#9888;</span>' : ''), 'right', fw + (r.band_note ? 'color:#b45309' : ''))
       + td('$' + r.effective_entry, 'right', fw)
@@ -1168,16 +1179,17 @@ function renderCspLadder(o) {
   }).join('');
   return '<div style="margin:4px 0 6px;overflow-x:auto">'
     + '<table style="border-collapse:collapse;width:100%"><thead><tr>'
-    + th('DTE','left') + th('Expiry','left') + th('Strike') + th('Prem') + th('$/ctr') + th('Ann') + th('&delta;') + th('Entry')
+    + th('DTE','left') + th('Expiry','left') + th('Strike') + th('Prem') + th('$/ctr') + th('<span title="' + LADDER_IV_TIP + '">IV</span>') + th('Ann') + th('&delta;') + th('Entry')
     + '</tr></thead><tbody>' + body + '</tbody></table>'
     + (o.rec_reason ? '<div style="font-size:11px;color:#065f46;margin-top:3px">&#9733; ' + escHtml(o.rec_reason) + '</div>' : '')
     + '</div>';
 }
 
 // A96: the CC strike x expiry grid on the card — every call in the delta
-// band (±0.03, flagged) at each expiry 30-70 days, sorted by DTE then
-// strike. ★ = the CSP ladder rule on the in-band contract nearest the band
-// middle at each expiry. Sale = strike + premium (your exit if called away).
+// band (±0.03, flagged) at each expiry 30-120 days (A121), sorted by DTE then
+// strike. ★ = the CSP ladder's best-deal pick (A121) on the in-band contract
+// nearest the band middle at each expiry; an expiry that holds through
+// earnings is never ★ when an earlier one exists (P21). Sale = strike + premium (your exit if called away).
 // OTM = strike vs the scan price. Never parse r.expiry with new Date (A64).
 function renderCcLadder(o) {
   var rows = o.cc_ladder || [];
@@ -1203,6 +1215,7 @@ function renderCcLadder(o) {
       + td(r.otm_pct != null ? '+' + Number(r.otm_pct).toFixed(1) + '%' : '&#8212;', 'right', fw + 'color:#4b5563')
       + td('$' + Number(r.premium).toFixed(2), 'right', fw)
       + td('$' + Number(r.premium_per_contract || r.premium * 100).toLocaleString(undefined, {maximumFractionDigits: 0}), 'right', fw + 'color:#065f46')
+      + td(ladderIv(r), 'right', fw)
       + td(Number(r.annualized_return).toFixed(0) + '%' + floor, 'right', fw + (r.below_floor ? 'color:#b45309' : ''))
       + td(r.delta + (r.band_note ? ' <span title="' + escHtml(r.band_note) + '" style="color:#b45309">&#9888;</span>' : ''), 'right', fw + (r.band_note ? 'color:#b45309' : ''))
       + td('$' + r.effective_sale, 'right', fw + (saleOk ? '' : 'color:#991b1b'))
@@ -1210,7 +1223,7 @@ function renderCcLadder(o) {
   }).join('');
   return '<div style="margin:6px 0;overflow-x:auto">'
     + '<table style="border-collapse:collapse;width:100%"><thead><tr>'
-    + th('DTE','left') + th('Expiry','left') + th('Strike') + th('OTM') + th('Prem') + th('$/ctr') + th('Ann') + th('&delta;') + th('Sale')
+    + th('DTE','left') + th('Expiry','left') + th('Strike') + th('OTM') + th('Prem') + th('$/ctr') + th('<span title="' + LADDER_IV_TIP + '">IV</span>') + th('Ann') + th('&delta;') + th('Sale')
     + '</tr></thead><tbody>' + body + '</tbody></table>'
     + (o.rec_reason ? '<div style="font-size:11px;color:#065f46;margin-top:3px">&#9733; ' + escHtml(o.rec_reason) + '</div>' : '')
     + '</div>';
@@ -2128,8 +2141,9 @@ function renderOpps() {
     var _hasCcLadder = filtered.some(function(o){ return (o.cc_ladder || []).length; });   // A96
     _lg.style.display = (_hasLadder || _hasCcLadder) ? '' : 'none';
     _lg.innerHTML = (_hasCcLadder
-      ? '<b>CC table:</b> every strike in your delta band at each expiry 30-70d &middot; &#9733; = the scanner\'s pick'
+      ? '<b>CC table:</b> every strike in your delta band at each expiry 30-120d &middot; &#9733; = the best deal (highest IV; within 5% = equal, then your 56-90d preference; never through earnings when an earlier expiry exists)'
         + ' &middot; OTM = strike above the scan price &middot; $/ctr = premium per contract'
+        + ' &middot; IV = pay for the time, after the cost to close, earnings move taken out'
         + ' &middot; <span style="color:#b45309">&dagger;</span> under the bucket floor'
         + ' &middot; <span style="color:#991b1b">E</span> earnings inside the expiry, or expiry &le; ' + EARN_EXPIRY_BUFFER_DAYS + 'd before it'
         + ' &middot; <span style="color:#b45309">&#9888;</span> outside your delta band, comparison only'
@@ -2137,7 +2151,8 @@ function renderOpps() {
         + (_hasLadder ? '<br>' : '')
       : '')
       + (_hasLadder
-      ? '<b>Expiry table:</b> &#9733; = the scanner\'s pick &middot; $/ctr = premium per contract (decides, P43)'
+      ? '<b>Expiry table:</b> &#9733; = the best deal (highest IV; within 5% = equal, then your 56-90d preference) &middot; $/ctr = premium per contract'
+        + ' &middot; IV = pay for the time, after the cost to close, earnings move taken out'
         + ' &middot; <span style="color:#b45309">&dagger;</span> under the bucket floor (kept: another expiry clears it)'
         + ' &middot; <span style="color:#991b1b">E</span> earnings inside the expiry, or expiry &le; ' + EARN_EXPIRY_BUFFER_DAYS + 'd before it'
         + ' &middot; <span style="color:#b45309">&#9888;</span> nearest strike outside your delta band, for comparison only'
