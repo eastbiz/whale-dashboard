@@ -2369,6 +2369,7 @@ function renderOpps() {
           : (o.mode !== 'CSP' && o.mode !== 'CC' && ql ? '<span class="badge ' + qlColor + '" style="font-size:10px" title="' + qlText + '">' + qlText + '</span>' : ''))
       +       execBadge
       +       zoneBadge
+      +       vsBestBadge(o)                                // A123
       +     '</div>'
       +   '</div>'
       +   '<div style="text-align:right">'
@@ -2485,8 +2486,7 @@ function renderOpps() {
       + signalHtml
       + (o.reasoning ? '<div class="opp-reasoning">' + o.reasoning + '</div>' : '')
       + ccRoomHtml
-      + lastCycleLine(o)
-      + vsLastLine(o)
+      + vsBestBlock(o)                                      // A123 (replaces A73 + A82 lines)
       + sizingHtml
       + '</div>';
   }).join('');
@@ -3091,49 +3091,77 @@ function renderLeapsHistory(cycles, lots, th) {
   }
 }
 
-// A73/C7: one context line on CSP/CC cards — what the LAST closed cycle of
-// the same kind on this name did (stock price at write and at close, credit,
-// buy-back, what it kept and returned for the days held). Read straight from
-// results.trade_history.cycles (newest first); nothing computed here.
-function lastCycleLine(o) {
-  var th = (data && data.trade_history) || {};
-  var cycles = th.cycles || [];
-  if (!cycles.length || !o || !o.ticker) return '';
-  var want = (o.mode === 'CSP' || o.mode === 'DROP_CSP') ? 'CSP'
-           : (o.mode === 'CC' || o.mode === 'SPIKE_CC' || o.mode === 'PIO') ? 'CC' : '';
-  if (!want) return '';
-  var c = null, n = 0;
-  for (var i = 0; i < cycles.length; i++) {
-    if (cycles[i].ticker === o.ticker && cycles[i].strategy === want) { n++; if (!c) c = cycles[i]; }
-  }
-  if (!c) return '';
-  var spot = function(v){ return (v === null || v === undefined) ? 'n/a' : '$' + Number(v).toFixed(2); };
-  var kept = c.realized_pct_of_credit, ann = c.ann_realized_pct, plan = c.ann_planned_pct;
-  var txt = 'Your last ' + escHtml(o.ticker) + ' ' + want + ': $' + c.strike + ' ' + fmtExpiry(c.expiry)
-    + ' &middot; wrote ' + histDate(c.open_date) + ' at ' + spot(c.open_spot) + ' for ' + Number(c.open_price).toFixed(2)
-    + ' &rarr; ' + escHtml(c.how_closed || 'closed') + ' ' + histDate(c.close_date) + ' at ' + spot(c.close_spot)
-    + (c.how_closed === 'bought back' ? ' for ' + Number(c.close_price).toFixed(2) : '')
-    + ' &middot; kept ' + (kept === null || kept === undefined ? 'n/a' : Number(kept).toFixed(0) + '%')
-    + ' in ' + (c.days_held === null || c.days_held === undefined ? '?' : c.days_held) + ' d'
-    + (c.dte_at_open === null || c.dte_at_open === undefined ? '' : ' of ' + c.dte_at_open)
-    + (ann === null || ann === undefined ? '' : ' = <strong>' + Number(ann).toFixed(0) + '%/yr</strong>'
-       + (plan === null || plan === undefined ? '' : ' (planned ' + Number(plan).toFixed(0) + '%)'))
-    + (n > 1 ? ' &middot; ' + n + ' closed ' + want + ' cycles on file' : '');
-  return '<div style="margin-top:6px;font-size:11px;color:#4b5563" title="From your broker fills (Trade History tab)">&#128213; ' + txt + '</div>';
+// A123 (John 2026-12-15): "vs your best similar deal" block. Replaces the
+// A73 last-cycle line and the A82 "vs your last" line on the card (John: "too
+// much text, hard to make a quick decision"). The scanner picks the deal and
+// sets every verdict (`vs_best` on AT rows only: CSP at/under buy_under, CC
+// at/over sell_above); nothing is computed here, only printed. Colours: green
+// better, grey same, orange worse (A113: red stays for losses).
+var VSB_TAG = {BETTER: '&#10003; BETTER', SAME: '&#8776; SAME', WORSE: '&#10007; WORSE'};
+var VSB_STY = {BETTER: 'background:#dcfce7;color:#15803d', SAME: 'background:#f3f4f6;color:#4b5563', WORSE: 'background:#ffedd5;color:#c2410c'};
+var VSB_TIP = 'Compared with your best similar closed deal: same name and type, delta within 0.05, days within 30, '
+  + 'opened in the last 6 months, not assigned, most dollars kept per contract per day. '
+  + 'STOCK: put lower / call higher is better (within 1% = same). '
+  + 'PREMIUM: dollars vs that deal (within 2% = same), and at least 2x what you paid to close it, else worse. '
+  + 'BUY AT = strike - premium, SELL AT = strike + premium (within 0.5% = same). '
+  + 'Best deal = no line worse and the buy / sell price better.';
+function vsbMoney(v) {
+  return '$' + Number(v).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 }
-
-// A82 (John 2026-09-18): "better than what I did recently" — the scanner
-// compares the candidate with the last closed cycle of the same kind on
-// this name (dollars per contract per day, planned %/yr on the strike
-// basis, % OTM at the write) and ships the finished sentence as
-// `vs_last_text` plus the numbers in `vs_last`. Nothing is computed here.
-function vsLastLine(o) {
-  if (!o || !o.vs_last_text) return '';
-  var v = o.vs_last || {};
-  var col = v.verdict === 'better' ? '#15803d' : v.verdict === 'worse' ? '#b91c1c' : '#6b7280';
-  var tag = v.verdict === 'better' ? '&#9650; better' : v.verdict === 'worse' ? '&#9660; worse' : '&#8776; same';
-  return '<div style="margin-top:4px;font-size:11px;color:#374151" title="Dollars per contract per day and planned %/yr (credit / strike, calendar days) against your last closed cycle of this kind on this name">'
-    + '<span style="font-weight:600;color:' + col + '">' + tag + '</span> &middot; ' + escHtml(o.vs_last_text) + '</div>';
+function vsbIso(e) {   // '20270115' or '2027-01-15' -> '2027-01-15' (never new Date, A64)
+  var r = String(e || '').replace(/-/g, '');
+  return r.length === 8 ? r.slice(0, 4) + '-' + r.slice(4, 6) + '-' + r.slice(6, 8) : String(e || '');
+}
+function vsbMd(d) {    // '2026-11-20' -> '11/20'
+  var r = String(d || '');
+  return r.length >= 10 ? (+r.slice(5, 7)) + '/' + (+r.slice(8, 10)) : r;
+}
+function vsBestIsStar(o) { return !!(o && o.vs_best && o.vs_best.best_deal); }
+function vsBestBadge(o) {
+  if (!vsBestIsStar(o)) return '';
+  return '<span title="Better than your best similar deal (see the box at the bottom of the card)" '
+    + 'style="font-size:10px;font-weight:700;padding:1px 7px;border-radius:3px;background:#166534;color:#fff;white-space:nowrap">&#11088; Best deal</span>';
+}
+function vsBestBlock(o) {
+  var v = o && o.vs_best;
+  if (!v) return '';
+  if (v.none) {
+    return '<div style="margin-top:8px;font-size:11px;color:#6b7280" title="' + escHtml(VSB_TIP) + '">No closed '
+      + escHtml(o.ticker) + ' ' + escHtml(v.kind) + ' like this (&delta;' + Number(v.delta).toFixed(2) + ', ' + v.dte
+      + ' d) in the last 6 months to compare.</div>';
+  }
+  var b = v.best || {}, n = v.now || {}, st = v.stock || {}, pr = v.premium || {}, ef = v.eff || {};
+  var ppd = Number(b.ppd || 0);
+  var title = 'vs your best ' + escHtml(o.ticker) + ' ' + escHtml(v.kind) + ' like this: '
+    + vsbMd(b.open_date) + ' $' + b.strike + ' ' + vsbIso(b.expiry) + ' &middot; &delta;' + Number(b.delta).toFixed(2)
+    + ' &middot; ' + b.dte + ' d &middot; ' + (ppd >= 0 ? 'kept ' : 'lost ') + vsbMoney(Math.abs(ppd)).replace(/\.\d\d$/, '')
+    + ' per contract per day';
+  var sp = Number(st.pct || 0);
+  var stockTxt = vsbMoney(n.price) + ' vs ' + vsbMoney(b.open_spot) + ' &middot; '
+    + (Math.abs(sp) < 0.05 ? 'the same' : Math.abs(sp).toFixed(1) + '% ' + (sp < 0 ? 'lower' : 'higher'));
+  var pp = Math.round(Number(pr.pct || 0));
+  var premTxt = vsbMoney(n.premium) + ' vs ' + vsbMoney(b.credit) + ' &middot; '
+    + (pp === 0 ? 'about the same' : Math.abs(pp) + '% ' + (pp > 0 ? 'more' : 'less')) + ' &middot; '
+    + (pr.close_mult === null || pr.close_mult === undefined
+        ? 'it closed at ' + vsbMoney(b.close_price)
+        : Number(pr.close_mult).toFixed(1) + '&times; its ' + vsbMoney(b.close_price) + ' close'
+          + (pr.close_ok ? '' : ' (you want 2&times; = ' + vsbMoney(pr.close_want) + ')'));
+  var ed = Number(ef.diff || 0);
+  var effTxt = vsbMoney(ef.now) + ' vs ' + vsbMoney(ef.then) + ' if ' + (v.strategy === 'CSP' ? 'assigned' : 'called')
+    + ' &middot; ' + (Math.abs(ed) < 0.005 ? 'the same'
+        : vsbMoney(Math.abs(ef.now - ef.then)) + ' ' + (ef.now < ef.then ? 'lower' : 'higher'));
+  var row = function(k, verdict, txt) {
+    return '<tr><td style="padding:2px 4px;font-size:10px;font-weight:700;color:#4b5563;letter-spacing:.03em;width:58px;white-space:nowrap">' + k + '</td>'
+      + '<td style="padding:2px 4px;width:80px"><span style="display:inline-block;min-width:66px;text-align:center;font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;' + (VSB_STY[verdict] || VSB_STY.SAME) + '">' + (VSB_TAG[verdict] || verdict) + '</span></td>'
+      + '<td style="padding:2px 4px;font-size:11px;color:#111827">' + txt + '</td></tr>';
+  };
+  return '<div style="margin-top:8px;border:1px solid #e5e7eb;border-radius:8px;padding:6px 8px;background:#fafafa" title="' + escHtml(VSB_TIP) + '">'
+    + '<div style="font-size:11px;color:#4b5563;margin-bottom:4px">' + title + '</div>'
+    + '<table style="border-collapse:collapse;width:100%">'
+    + row('STOCK', st.verdict, stockTxt) + row('PREMIUM', pr.verdict, premTxt) + row(escHtml(ef.label || ''), ef.verdict, effTxt)
+    + '</table>'
+    + (v.earn_note ? '<div style="margin-top:4px;font-size:11px;color:#92400e">&#9888; ' + escHtml(v.earn_note) + '</div>' : '')
+    + '</div>';
 }
 
 // ── HOLDINGS view (A69, John 2026-09-13) ────────────────────────────────
