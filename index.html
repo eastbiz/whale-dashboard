@@ -275,13 +275,13 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
       <!-- A32: At / Near Target toggle (default off) -->
       <button id="in-zone-toggle" class="outline-btn" onclick="toggleInZone(this)"
               style="margin-left:auto;background:#fff;border:1px solid #d1d5db;color:#4b5563"
-              title="Show only what has reached your own buy/sell target, or is close to it.&#10;CSP: at or below Buy Below (near = within 5% above).&#10;CC: at or above Sell Above (near = within 8% below).&#10;LEAPS: at or below Buy Below, or inside the growth allowance for that contract's expiry.&#10;Convexity is exempt — a far-OTM long call has no assignment risk.">
+              title="Show only what has reached your own buy/sell target, or is close to it.&#10;CSP: at or below Buy Below (near = within 5% above).&#10;CC: at or above Sell Above (near = within 8% below).&#10;LEAPS: at or below Buy Below, or inside the growth allowance for that contract's expiry.&#10;Convexity is exempt — a far-OTM long call has no assignment risk.&#10;Price Watch shows green and yellow tiles.">
         &#x1F3AF; At / Near Target
       </button>
       <!-- A119: green only — the rows the Actionable Today tile counts -->
       <button id="at-target-toggle" class="outline-btn" onclick="toggleAtTarget(this)"
               style="background:#fff;border:1px solid #d1d5db;color:#4b5563"
-              title="Show only what is AT your own target (the green &#x1F3AF; At target badge):&#10;CSP / LEAPS: at or below Buy Below.&#10;CC / Spike CC: at or above Sell Above.&#10;Near-target rows and Convexity (no target) are hidden.&#10;This is the rule the Actionable Today tile counts by.">
+              title="Show only what is AT your own target (the green &#x1F3AF; At target badge):&#10;CSP / LEAPS: at or below Buy Below.&#10;CC / Spike CC: at or above Sell Above.&#10;Near-target rows and Convexity (no target) are hidden.&#10;Price Watch shows green tiles only.&#10;This is the rule the Actionable Today tile counts by.">
         &#x1F7E2; At target
       </button>
     </div>
@@ -1591,9 +1591,15 @@ function renderPriceWatch() {
   // strategy (CC, Spike CC, Position Income) shows only names at/near a SELL
   // ABOVE target. Convexity carries no target of its own (zone-EXEMPT), so
   // its buy-side view is entry context, not a match for its cards.
+  //
+  // A124 (John, 2026-12-16): the panel also follows the two target buttons.
+  // 🟢 At target → green tiles only (IN_ZONE: at/below buy, at/above sell —
+  // the same line as the cards' AT tier, so tiles and cards agree, EX-27).
+  // 🎯 At / Near Target, or neither button → green + yellow, as before. The
+  // panel never shows names further away than the yellow band.
   var want = priceWatchSide();
-  var lbl = document.getElementById('pw-side-label');
-  if (lbl) lbl.textContent = want === 'buy' ? '· buy targets only' : want === 'sell' ? '· sell targets only' : '';
+  var atOnly = !!window.atTargetOnly;
+  var hiddenNear = 0;
   var items = [];
   pw.forEach(function(p) {
     var buySide  = p.csp_status === 'IN_ZONE' || p.csp_status === 'APPROACHING';
@@ -1607,15 +1613,28 @@ function renderPriceWatch() {
            : (Math.abs(p.pct_from_buy) <= Math.abs(p.pct_from_sell) ? 'buy' : 'sell');
     } else side = buySide ? 'buy' : 'sell';
     var inZone = side === 'buy' ? p.csp_status === 'IN_ZONE' : p.cc_status === 'IN_ZONE';
+    if (atOnly && !inZone) { hiddenNear++; return; }  // A124: yellow hidden
     items.push({ p: p, side: side, inZone: inZone,
                  dist: side === 'buy' ? p.pct_from_buy : p.pct_from_sell });
   });
+  var lbl = document.getElementById('pw-side-label');
+  if (lbl) {
+    var lt = want === 'buy' ? '· buy targets only' : want === 'sell' ? '· sell targets only' : '';
+    if (atOnly) lt += (lt ? ' · ' : '· ') + 'green (at target) only'
+                   + (hiddenNear ? ', ' + hiddenNear + ' near-target hidden' : '');
+    lbl.textContent = lt;
+  }
   if (!items.length) {
-    // Nothing on this side. Under a strategy filter say so rather than making
-    // the whole panel vanish (which reads as "Price Watch is gone").
-    if (want === 'all') { panel.style.display = 'none'; return; }
-    grid.innerHTML = '<div style="padding:10px 13px;font-size:12px;color:#6b7280;grid-column:1/-1">No names at or near a '
-      + (want === 'buy' ? 'buy' : 'sell') + ' target right now.</div>';
+    // Nothing on this side. Under a strategy filter, or under 🟢 At target
+    // when near-target names exist, say so rather than making the whole panel
+    // vanish (which reads as "Price Watch is gone").
+    if (want === 'all' && !(atOnly && hiddenNear)) { panel.style.display = 'none'; return; }
+    var sideTxt = want === 'buy' ? 'a buy' : want === 'sell' ? 'a sell' : 'a buy or sell';
+    var msg = atOnly
+      ? 'No names at ' + sideTxt + ' target right now.'
+        + (hiddenNear ? ' ' + hiddenNear + ' near target (yellow) — turn off &#x1F7E2; At target to see them.' : '')
+      : 'No names at or near ' + sideTxt + ' target right now.';
+    grid.innerHTML = '<div style="padding:10px 13px;font-size:12px;color:#6b7280;grid-column:1/-1">' + msg + '</div>';
     panel.style.display = 'block';
     return;
   }
@@ -2544,6 +2563,8 @@ function setZoneFilter(inZone, atTarget) {
   zoneBtnStyle(document.getElementById('in-zone-toggle'), inZone);
   zoneBtnStyle(document.getElementById('at-target-toggle'), atTarget);
   if (data) renderOpps();
+  // A124: the Price Watch tiles follow the same two buttons.
+  if (data) { try { renderPriceWatch(); } catch(e) { console.error('renderPriceWatch:', e); } }
 }
 function toggleInZone(btn) {
   setZoneFilter(!window.inZoneOnly, false);
