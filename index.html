@@ -398,8 +398,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
               <th style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap">Shares $</th>
               <th onclick="holdSort('leaps')" title="Click to sort largest first; click again for smallest first" style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;font-weight:600;white-space:nowrap;border-left:2px solid #c4b5fd;background:#f5f3ff;color:#4c1d95;cursor:pointer;user-select:none">LEAPS $<span id="hsi-leaps"></span></th>
               <th style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;font-weight:600;white-space:nowrap;border-left:2px solid #fed7aa;background:#fff7ed;color:#92400e;cursor:pointer;user-select:none" title="Cash needed if every short put is assigned. Shown for context; NOT part of Total exposure. Click to sort largest first; click again for smallest first." onclick="holdSort('cso')">CSP oblig.<span id="hsi-cso"></span></th>
-              <th style="text-align:left;padding:6px 6px;font-size:10px;text-transform:uppercase;font-weight:600;white-space:nowrap;border-left:2px solid #d1fae5;background:#f0fdf4;color:#065f46" title="Covered calls you can still write, per account: shares in that account &divide; 100, less the calls already written there (a call is covered only by shares in the SAME account; LEAPS never count). From the last scan &mdash; a call written after it is not in this number.">CC room</th>
-              <th onclick="holdSort('cca')" style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;font-weight:600;white-space:nowrap;background:#f0fdf4;color:#065f46;cursor:pointer;user-select:none" title="What your open covered calls would sell your shares for if every one is assigned: strike &times; 100 &times; contracts, summed. The cash you would receive, not today's market value. Shown for context; NOT part of Total exposure. From the last scan &mdash; a call written after it is not in this number. Click to sort largest first; click again for smallest first.">Called away $<span id="hsi-cca"></span></th>
+              <th onclick="holdSort('cca')" style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;font-weight:600;white-space:nowrap;border-left:2px solid #d1fae5;background:#f0fdf4;color:#065f46;cursor:pointer;user-select:none" title="What your open covered calls would sell your shares for if every one is assigned: strike &times; 100 &times; contracts, summed. The cash you would receive, not today's market value. Shown for context; NOT part of Total exposure. From the last scan &mdash; a call written after it is not in this number. Click to sort largest first; click again for smallest first.">Called away $<span id="hsi-cca"></span></th>
+              <th style="text-align:left;padding:6px 6px;font-size:10px;text-transform:uppercase;font-weight:600;white-space:nowrap;background:#f0fdf4;color:#065f46" title="Covered calls you can still write, per account: shares in that account &divide; 100, less the calls already written there (a call is covered only by shares in the SAME account; LEAPS never count). From the last scan &mdash; a call written after it is not in this number.">CC room</th>
               <th onclick="holdSort('total')" style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap;cursor:pointer;user-select:none" title="Shares + LEAPS market value. Click to sort largest first; click again for smallest first.">Total exposure<span id="hsi-total"> &#9660;</span></th>
               <th style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap" title="Total exposure as % of NAV (Schwab net liq + IBKR stock + IBKR options, incl. SGOV)">% of NAV</th>
               <th style="text-align:left;padding:6px 6px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap" title="Scanner sizing verdict (A49): shares + LEAPS vs the tier band, % of invested capital">Sizing</th>
@@ -3250,8 +3250,8 @@ function renderHoldings() {
   // CC room column: exposure.cc_capacity from the scanner (A56) — the same
   // rows the "CC room" line on CC cards prints, never re-derived here.
   var ccRoomBy = exp.cc_capacity || {};
-  // Called away $ (John, 2026-12-17): strike x 100 x contracts of every open
-  // covered call, from exposure.cc_positions (the scanner's own `nva`, the
+  // Called away $ (John, 2026-12-17; sits BEFORE CC room): strike x 100 x
+  // contracts of every open covered call, from exposure.cc_positions (the scanner's own `nva`, the
   // same rows as the Market tab's CC Exposure tile). The cash received if
   // every call is assigned. Context only, like CSP oblig.: NOT in Total.
   var ccByT = {};
@@ -3383,8 +3383,8 @@ function renderHoldings() {
       + '<td style="padding:6px 5px;text-align:right;font-family:monospace">' + money(r.shares) + '</td>'
       + '<td style="padding:6px 5px;text-align:right;font-family:monospace;border-left:2px solid #ede9fe;color:#4c1d95">' + money(r.leaps) + '</td>'
       + '<td style="padding:6px 5px;text-align:right;font-family:monospace;border-left:2px solid #fed7aa;color:#92400e">' + money(r.cso) + '</td>'
-      + '<td style="padding:6px 6px;font-size:11px;border-left:2px solid #d1fae5;white-space:nowrap">' + roomTxt + '</td>'
-      + '<td style="padding:6px 5px;text-align:right;font-family:monospace;color:#065f46"' + (ccaTitle ? ' title="' + escHtml(ccaTitle) + '"' : '') + '>' + money(r.cca) + '</td>'
+      + '<td style="padding:6px 5px;text-align:right;font-family:monospace;border-left:2px solid #d1fae5;color:#065f46"' + (ccaTitle ? ' title="' + escHtml(ccaTitle) + '"' : '') + '>' + money(r.cca) + '</td>'
+      + '<td style="padding:6px 6px;font-size:11px;white-space:nowrap">' + roomTxt + '</td>'
       + '<td style="padding:6px 5px;text-align:right;font-family:monospace;font-weight:700">' + money(r.total) + '</td>'
       + '<td style="padding:6px 5px;text-align:right;font-family:monospace">' + pct(r.total) + '</td>'
       + '<td style="padding:6px 6px;font-size:11px;color:' + sevColor + (r.sev >= 2 ? ';font-weight:600' : '') + '">' + escHtml(r.verdict) + '</td>'
@@ -3399,8 +3399,8 @@ function renderHoldings() {
     + '<td style="padding:6px 5px;text-align:right;font-family:monospace">' + money(sum('shares')) + '</td>'
     + '<td style="padding:6px 5px;text-align:right;font-family:monospace;color:#4c1d95">' + money(sum('leaps')) + '</td>'
     + '<td style="padding:6px 5px;text-align:right;font-family:monospace;color:#92400e">' + money(sum('cso')) + '</td>'
-    + '<td></td>'
     + '<td style="padding:6px 5px;text-align:right;font-family:monospace;color:#065f46">' + money(sum('cca')) + '</td>'
+    + '<td></td>'
     + '<td style="padding:6px 5px;text-align:right;font-family:monospace">' + money(sum('total')) + '</td>'
     + '<td style="padding:6px 5px;text-align:right;font-family:monospace">' + pct(sum('total')) + '</td>'
     + '<td colspan="4"></td></tr>';
