@@ -399,6 +399,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
               <th onclick="holdSort('leaps')" title="Click to sort largest first; click again for smallest first" style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;font-weight:600;white-space:nowrap;border-left:2px solid #c4b5fd;background:#f5f3ff;color:#4c1d95;cursor:pointer;user-select:none">LEAPS $<span id="hsi-leaps"></span></th>
               <th style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;font-weight:600;white-space:nowrap;border-left:2px solid #fed7aa;background:#fff7ed;color:#92400e;cursor:pointer;user-select:none" title="Cash needed if every short put is assigned. Shown for context; NOT part of Total exposure. Click to sort largest first; click again for smallest first." onclick="holdSort('cso')">CSP oblig.<span id="hsi-cso"></span></th>
               <th style="text-align:left;padding:6px 6px;font-size:10px;text-transform:uppercase;font-weight:600;white-space:nowrap;border-left:2px solid #d1fae5;background:#f0fdf4;color:#065f46" title="Covered calls you can still write, per account: shares in that account &divide; 100, less the calls already written there (a call is covered only by shares in the SAME account; LEAPS never count). From the last scan &mdash; a call written after it is not in this number.">CC room</th>
+              <th onclick="holdSort('cca')" style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;font-weight:600;white-space:nowrap;background:#f0fdf4;color:#065f46;cursor:pointer;user-select:none" title="What your open covered calls would sell your shares for if every one is assigned: strike &times; 100 &times; contracts, summed. The cash you would receive, not today's market value. Shown for context; NOT part of Total exposure. From the last scan &mdash; a call written after it is not in this number. Click to sort largest first; click again for smallest first.">Called away $<span id="hsi-cca"></span></th>
               <th onclick="holdSort('total')" style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap;cursor:pointer;user-select:none" title="Shares + LEAPS market value. Click to sort largest first; click again for smallest first.">Total exposure<span id="hsi-total"> &#9660;</span></th>
               <th style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap" title="Total exposure as % of NAV (Schwab net liq + IBKR stock + IBKR options, incl. SGOV)">% of NAV</th>
               <th style="text-align:left;padding:6px 6px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap" title="Scanner sizing verdict (A49): shares + LEAPS vs the tier band, % of invested capital">Sizing</th>
@@ -407,7 +408,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
               <th style="text-align:left;padding:6px 6px;font-size:10px;text-transform:uppercase;font-weight:600;white-space:nowrap;background:#f0f9ff;color:#1e40af" title="Nasdaq analyst consensus (Zacks-based): label and analyst count.">Zacks (Nasdaq)</th>
             </tr>
           </thead>
-          <tbody id="holdings-tbody"><tr><td colspan="14" style="text-align:center;padding:40px;color:#6b7280">Loading...</td></tr></tbody>
+          <tbody id="holdings-tbody"><tr><td colspan="15" style="text-align:center;padding:40px;color:#6b7280">Loading...</td></tr></tbody>
         </table>
       </div>
     </div>
@@ -3196,15 +3197,15 @@ function vsBestBlock(o) {
 // mean + Nasdaq/Zacks label) — printed as n/a when a feed is missing.
 function holdingsAcctKey(a) { return ((a || 'IBKR') + '').toUpperCase(); }
 
-// Holdings sort (John, 2026-11-24): Symbol, LEAPS $, CSP oblig., Total
-// exposure. Default = Total exposure, largest first (the A69 order).
+// Holdings sort (John, 2026-11-24): Symbol, LEAPS $, CSP oblig., Called
+// away $ (2026-12-17), Total exposure. Default = Total exposure, largest first (the A69 order).
 // First click on a money column = largest first; on Symbol = A to Z;
 // a second click on the same column reverses it. Ties fall back to Total
 // exposure (largest first), then symbol, so rows with $0 in the sorted
 // column keep a fixed order. The SGOV cash footer is never ranked.
 var holdSortCol = 'total';
 var holdSortAsc = false;
-var HOLD_SORT_LABEL = { t: 'symbol', leaps: 'LEAPS $', cso: 'CSP obligation', total: 'total exposure' };
+var HOLD_SORT_LABEL = { t: 'symbol', leaps: 'LEAPS $', cso: 'CSP obligation', cca: 'called away $', total: 'total exposure' };
 function holdSort(col) {
   if (holdSortCol === col) { holdSortAsc = !holdSortAsc; }
   else { holdSortCol = col; holdSortAsc = (col === 't'); }
@@ -3249,6 +3250,15 @@ function renderHoldings() {
   // CC room column: exposure.cc_capacity from the scanner (A56) — the same
   // rows the "CC room" line on CC cards prints, never re-derived here.
   var ccRoomBy = exp.cc_capacity || {};
+  // Called away $ (John, 2026-12-17): strike x 100 x contracts of every open
+  // covered call, from exposure.cc_positions (the scanner's own `nva`, the
+  // same rows as the Market tab's CC Exposure tile). The cash received if
+  // every call is assigned. Context only, like CSP oblig.: NOT in Total.
+  var ccByT = {};
+  (exp.cc_positions || []).forEach(function(c) {
+    if (acct !== 'ALL' && holdingsAcctKey(c.account) !== acct) return;
+    (ccByT[c.ticker] = ccByT[c.ticker] || []).push(c);
+  });
 
   var rows = [], cashRows = [];
   (data.positions || []).forEach(function(p) {
@@ -3263,6 +3273,8 @@ function renderHoldings() {
       leaps  = (p.leaps || []).reduce(function(s,l){ return s + (holdingsAcctKey(l.account) === acct ? (l.market_value || 0) : 0); }, 0);
       cso    = (exp.csp_positions || []).reduce(function(s,c){ return s + ((c.ticker === p.ticker && holdingsAcctKey(c.account) === acct) ? (c.cso || 0) : 0); }, 0);
     }
+    var ccList = ccByT[p.ticker] || [];
+    var cca = ccList.reduce(function(s,c){ return s + (c.nva || 0); }, 0);
     var total = shares + leaps;
     if (total <= 0 && cso <= 0) return;
     var pw = pwBy[p.ticker];
@@ -3271,7 +3283,7 @@ function renderHoldings() {
     var row = { t: p.ticker, tier: p.tier || '', price: price, derived: derived, shares: shares, leaps: leaps, cso: cso,
                 total: total, verdict: p.size_verdict || p.pos_status || '', sev: p.size_severity || 0,
                 accts: (p.accounts_all || [p.account || 'IBKR']).join('/'), pw: pw, r: ratings[p.ticker] || {},
-                ccRoom: ccRoomBy[p.ticker] || [] };
+                ccRoom: ccRoomBy[p.ticker] || [], cca: cca, ccList: ccList };
     if (cashSet[p.ticker]) cashRows.push(row); else rows.push(row);
   });
   rows.sort(holdSortCmp);
@@ -3281,14 +3293,14 @@ function renderHoldings() {
       ? (holdSortAsc ? 'by symbol A to Z' : 'by symbol Z to A')
       : 'by ' + HOLD_SORT_LABEL[holdSortCol] + ', ' + (holdSortAsc ? 'smallest first' : 'largest first');
     note.innerHTML = 'Every held name' + (acct === 'ALL' ? ', all accounts' : ' in ' + escHtml(acct)) + ', sorted ' + sortTxt
-      + ' (click Symbol, LEAPS $, CSP oblig. or Total exposure to sort). '
-      + '<b>Total exposure = shares + LEAPS market value</b>; CSP obligation is context only. '
+      + ' (click Symbol, LEAPS $, CSP oblig., Called away $ or Total exposure to sort). '
+      + '<b>Total exposure = shares + LEAPS market value</b>; CSP obligation and Called away $ (strike &times; 100 &times; contracts of your open covered calls) are context only. '
       + 'Row colour: <span style="color:#166534;font-weight:600">green</span> = at/near your buy target, '
       + '<span style="color:#9a3412;font-weight:600">orange</span> = at/near your sell target (5% / 8% bands, same as Price Watch). '
       + (ratingsBuilt ? ' Ratings as of ' + escHtml(ratingsBuilt) + '.' : ' <span style="color:#991b1b">No ratings in this scan.</span>');
   }
   if (!rows.length) {
-    tbody.innerHTML = '<tr><td colspan="14" style="text-align:center;padding:40px;color:#6b7280">No holdings' + (acct === 'ALL' ? '' : ' in ' + escHtml(acct)) + '.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="15" style="text-align:center;padding:40px;color:#6b7280">No holdings' + (acct === 'ALL' ? '' : ' in ' + escHtml(acct)) + '.</td></tr>';
     return;
   }
 
@@ -3355,6 +3367,14 @@ function renderHoldings() {
           + escHtml(c.account || '?') + ' ' + (rem === 0 ? '0 &#9888;' : rem) + '</span>';
       }).join('<span style="color:#6b7280"> &middot; </span>');
     }
+    // Called away $ tooltip: one line per call, then the share count.
+    var ccaShares = r.ccList.reduce(function(s,c){ return s + (c.shares_covered || 0); }, 0);
+    var ccaTitle = r.ccList.length
+      ? r.ccList.map(function(c){
+          return (c.account || '?') + ' $' + c.strike + ' ' + fmtExpiry(c.expiry) + ' x' + (c.contracts || 0)
+            + ' = $' + Math.round(c.nva || 0).toLocaleString();
+        }).join('\n') + '\n' + ccaShares.toLocaleString() + ' shares under calls'
+      : '';
     html += '<tr style="border-bottom:1px solid #f3f4f6;background:' + (bg || 'transparent') + '">'
       + '<td style="padding:6px 6px;font-weight:700">' + escHtml(r.t) + '</td>'
       + '<td style="padding:6px 4px;font-size:10px;color:#4b5563">' + escHtml(r.tier) + '</td>'
@@ -3364,6 +3384,7 @@ function renderHoldings() {
       + '<td style="padding:6px 5px;text-align:right;font-family:monospace;border-left:2px solid #ede9fe;color:#4c1d95">' + money(r.leaps) + '</td>'
       + '<td style="padding:6px 5px;text-align:right;font-family:monospace;border-left:2px solid #fed7aa;color:#92400e">' + money(r.cso) + '</td>'
       + '<td style="padding:6px 6px;font-size:11px;border-left:2px solid #d1fae5;white-space:nowrap">' + roomTxt + '</td>'
+      + '<td style="padding:6px 5px;text-align:right;font-family:monospace;color:#065f46"' + (ccaTitle ? ' title="' + escHtml(ccaTitle) + '"' : '') + '>' + money(r.cca) + '</td>'
       + '<td style="padding:6px 5px;text-align:right;font-family:monospace;font-weight:700">' + money(r.total) + '</td>'
       + '<td style="padding:6px 5px;text-align:right;font-family:monospace">' + pct(r.total) + '</td>'
       + '<td style="padding:6px 6px;font-size:11px;color:' + sevColor + (r.sev >= 2 ? ';font-weight:600' : '') + '">' + escHtml(r.verdict) + '</td>'
@@ -3379,6 +3400,7 @@ function renderHoldings() {
     + '<td style="padding:6px 5px;text-align:right;font-family:monospace;color:#4c1d95">' + money(sum('leaps')) + '</td>'
     + '<td style="padding:6px 5px;text-align:right;font-family:monospace;color:#92400e">' + money(sum('cso')) + '</td>'
     + '<td></td>'
+    + '<td style="padding:6px 5px;text-align:right;font-family:monospace;color:#065f46">' + money(sum('cca')) + '</td>'
     + '<td style="padding:6px 5px;text-align:right;font-family:monospace">' + money(sum('total')) + '</td>'
     + '<td style="padding:6px 5px;text-align:right;font-family:monospace">' + pct(sum('total')) + '</td>'
     + '<td colspan="4"></td></tr>';
@@ -3386,13 +3408,13 @@ function renderHoldings() {
     html += '<tr style="background:#f9fafb;color:#6b7280">'
       + '<td style="padding:6px 6px" colspan="4">' + escHtml(r.t) + ' &middot; cash equivalent, dry powder &mdash; not ranked</td>'
       + '<td style="padding:6px 5px;text-align:right;font-family:monospace">' + money(r.shares) + '</td>'
-      + '<td colspan="3"></td>'
+      + '<td colspan="4"></td>'
       + '<td style="padding:6px 5px;text-align:right;font-family:monospace">' + money(r.total) + '</td>'
       + '<td style="padding:6px 5px;text-align:right;font-family:monospace">' + pct(r.total) + '</td>'
       + '<td colspan="4"></td></tr>';
   });
   if (nav > 0) {
-    html += '<tr><td colspan="14" style="padding:6px 6px;font-size:10px;color:#6b7280">NAV ' + money(nav) + ' &middot; * price derived from market value &divide; shares</td></tr>';
+    html += '<tr><td colspan="15" style="padding:6px 6px;font-size:10px;color:#6b7280">NAV ' + money(nav) + ' &middot; * price derived from market value &divide; shares</td></tr>';
   }
   tbody.innerHTML = html;
 }
