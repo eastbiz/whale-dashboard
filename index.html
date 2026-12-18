@@ -3627,7 +3627,9 @@ function renderPositions() {
           if (!bcs.length) return '<td style="padding:6px 5px;text-align:center;border-left:2px solid #a5b4fc;color:#6b7280;font-size:11px">&#8212;</td>';
           var lines = bcs.map(function(b){
             var ct = b.contracts > 1 ? b.contracts+' x ' : '';
-            return '<div style="font-family:monospace;font-size:11px;color:#3730a3;font-weight:600;white-space:nowrap">'+ct+'$'+b.strike+'</div>'
+            // A127: the scanner now pairs the legs — show "$3/$7" when it knows the long strike.
+            var ks = b.long_strike ? fmtTargetDash(b.long_strike)+'/'+fmtTargetDash(b.strike) : '$'+b.strike;
+            return '<div style="font-family:monospace;font-size:11px;color:#3730a3;font-weight:600;white-space:nowrap">'+ct+ks+'</div>'
               +'<div style="font-size:10px;color:#4338ca;white-space:nowrap">'+(b.expiry_fmt||b.expiry)+'</div>';
           }).join('');
           return '<td style="padding:6px 5px;border-left:2px solid #a5b4fc;background:#eef2ff">'+lines+'</td>';
@@ -3748,6 +3750,17 @@ function renderActions() {
       html += section('&#128280; OTHER', otherRows.length, otherRows.map(function(r){ return card(r,'#e0f2fe','#075985'); }).join(''));
     }
 
+    // A127/EX-87: bull call spreads as ONE card each (exposure.call_spreads).
+    // Before A127 the short leg reached this page as a "CC" with TAKE PROFIT
+    // on its own +88% while the spread was down 62% (GRAB $3/$7 Jan-2028).
+    var spreads = ((data.exposure && data.exposure.call_spreads) || []).filter(function(sp){
+      if (accountFilter === 'ALL') return true;
+      return (sp.account||'').toUpperCase().indexOf(accountFilter) >= 0;
+    });
+    if (spreads.length) {
+      html += section('&#128279; CALL SPREADS', spreads.length, spreads.map(spreadCard).join(''));
+    }
+
     html += '<div><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;cursor:pointer" onclick="toggleSafe()">'
       + '<span style="font-size:14px;font-weight:600;color:#4b5563">&#9898; SAFE &mdash; NO ACTION</span>'
       + '<span style="font-size:12px;color:#6b7280">'+safeRows.length+' positions</span>'
@@ -3764,6 +3777,45 @@ function renderActions() {
     console.error('renderActions:', e);
     document.getElementById('actions-content').innerHTML = '<div style="padding:20px;color:#991b1b">Error: '+e.message+'</div>';
   }
+}
+
+// A127: one held bull call spread (long + short call, same account / name /
+// expiry). Numbers come from the scanner's call_spread_row(); both legs are
+// priced from one source. No action: there is no exit rule for spreads.
+function spreadCard(sp) {
+  var pnl = sp.pnl_dollar || 0;
+  var pnlColor = pnl >= 0 ? '#166534' : '#991b1b';
+  var pct = (sp.pnl_pct === null || sp.pnl_pct === undefined) ? '' : ((sp.pnl_pct >= 0 ? '+' : '') + sp.pnl_pct + '% ');
+  var usd = function(v){ return '$' + Math.abs(Math.round(v || 0)).toLocaleString(); };
+  var vbe = sp.spot_vs_be_pct;
+  var beColor = vbe === null || vbe === undefined ? '#6b7280' : vbe >= 0 ? '#166534' : '#991b1b';
+  var src = sp.mark_src === 'chain' ? 'live option prices'
+          : sp.mark_src === 'position_mv' ? 'broker prices (IBKR: prior close)' : 'no price';
+  return '<div style="background:var(--color-background-primary);border:0.5px solid var(--color-border-tertiary);border-left:3px solid #4338ca;border-radius:8px;margin-bottom:8px;width:100%;box-sizing:border-box;display:grid;grid-template-columns:1fr 1fr;min-height:72px">'
+    + '<div style="padding:12px 16px;border-right:0.5px solid var(--color-border-tertiary)">'
+    +   '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">'
+    +     '<span style="font-size:16px;font-weight:800;color:var(--color-text-primary)">'+escHtml(sp.ticker)+'</span>'
+    +     '<span style="font-size:11px;color:#3730a3;background:#eef2ff;padding:1px 7px;border-radius:4px">Call spread</span>'
+    +     '<span style="font-size:11px;color:#6b7280">'+escHtml(sp.account)+'</span>'
+    +   '</div>'
+    +   '<div style="display:flex;gap:16px;flex-wrap:wrap">'
+    +     metric('Long / short', fmtTargetDash(sp.long_strike)+' / '+fmtTargetDash(sp.short_strike)+' &times; '+sp.contracts, '#374151')
+    +     metric('DTE', (sp.dte||0)+' days · '+fmtExpiry(sp.expiry), '#374151')
+    +     metric('P&amp;L', pct + '(' + (pnl >= 0 ? '+' : '-') + usd(pnl) + ')', pnlColor, pnlTileBg(pnl, false))
+    +     metric('Value', usd(sp.value_dollar)+' vs '+usd(sp.cost_dollar)+' paid', '#374151')
+    +     metric('Breakeven', fmtTargetDash(sp.breakeven)+' · stock $'+(sp.underlying||0)
+            + (vbe === null || vbe === undefined ? '' : ' ('+(vbe >= 0 ? '+' : '')+vbe+'%)'), beColor)
+    +     metric('Max value', usd(sp.max_value)+' at '+fmtTargetDash(sp.short_strike)+' or more', '#374151')
+    +   '</div>'
+    + '</div>'
+    + '<div style="padding:12px 20px;display:flex;flex-direction:column;justify-content:center;gap:8px">'
+    +   '<span style="font-size:13px;font-weight:700;padding:3px 12px;border-radius:5px;background:#eef2ff;color:#3730a3;align-self:flex-start">SPREAD</span>'
+    +   '<span style="font-size:15px;font-weight:600;color:var(--color-text-primary);line-height:1.4">'
+    +     'Long '+fmtTargetDash(sp.long_strike)+' call + short '+fmtTargetDash(sp.short_strike)+' call. '
+    +     'Close both legs together. No exit signal for spreads.</span>'
+    +   '<span style="font-size:11px;color:#6b7280">Priced from '+src+'.</span>'
+    + '</div>'
+    + '</div>';
 }
 
 function section(title, count, body) {
@@ -4147,7 +4199,13 @@ function renderLeapsPositionsTable() {
     return '<tr style="border-bottom:0.5px solid #f3f4f6">'
       + _tickerCell(r)
       + '<td style="padding:6px 5px;font-size:11px;color:#4b5563">' + escHtml(r.account || '') + '</td>'
-      + '<td style="padding:6px 5px;text-align:right;font-family:monospace">$' + (r.strike || 0) + '</td>'
+      + '<td style="padding:6px 5px;text-align:right;font-family:monospace">$' + (r.strike || 0)
+        // A127: this long call is one leg of a call spread — say so, so its
+        // own P&L and sell signal are not read as the whole position.
+        + ((r.spread_legs || []).length ? '<div style="font-size:10px;color:#3730a3;white-space:nowrap;font-family:inherit">'
+            + r.spread_legs.map(function(l){ return 'spread: short ' + fmtTargetDash(l.short_strike) + ' &times; ' + l.contracts; }).join('<br>')
+            + '</div>' : '')
+        + '</td>'
       + '<td style="padding:6px 5px;text-align:center">'
         + '<span style="font-weight:700;color:#374151">' + (r.dte || 0) + 'd</span>'
         + '<div style="font-size:10px;color:#6b7280;white-space:nowrap">' + fmtExpiry(r.expiry) + '</div></td>'
