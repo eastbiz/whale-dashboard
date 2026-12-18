@@ -594,7 +594,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
     <div style="font-size:12px;font-weight:600;color:#374151;margin:4px 0 6px">Assignments &mdash; shares you received (put) or sold (call)</div>
     <div style="overflow-x:auto;">
       <table style="width:100%;border-collapse:collapse;font-size:12px" id="asg-table">
-        <thead><tr style="border-bottom:2px solid #e5e7eb"><th style="text-align:left;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap">Assigned</th><th style="text-align:left;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap">Symbol</th><th style="text-align:left;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap">Acct</th><th style="text-align:left;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap" title="Put assigned = you bought the shares at the strike. Call assigned = your shares were sold (called away) at the strike.">Event</th><th style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap">Contracts</th><th style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap" title="Plus = shares you received; minus = shares that left your account">Shares</th><th style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap">Strike</th><th style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap" title="Premium per share you received when you wrote the option">Credit</th><th style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap;border-left:2px solid #e5e7eb" title="Put: strike minus credit = your cost per share (what IBKR shows as cost basis). Call: strike plus credit = what you got per share.">Net price</th><th style="text-align:left;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap" title="Date you wrote the option">Written</th><th style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap" title="Price at the last scan">Stock now</th><th style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap" title="Stock now against your net price. On a put row: plus = the shares are worth more than you paid (green), minus = less (red). On a call row: plus = the stock is now above the price you sold at (grey: not a loss).">Now vs net</th></tr></thead>
+        <thead><tr style="border-bottom:2px solid #e5e7eb"><th style="text-align:left;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap">Assigned</th><th style="text-align:left;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap">Symbol</th><th style="text-align:left;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap">Acct</th><th style="text-align:left;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap" title="Put assigned = you bought the shares at the strike. Call assigned = your shares were sold (called away) at the strike.">Event</th><th style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap">Contracts</th><th style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap" title="Plus = shares you received; minus = shares that left your account">Shares</th><th style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap">Strike</th><th style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap" title="Premium per share you received when you wrote the option">Credit</th><th style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap;border-left:2px solid #e5e7eb" title="Put: strike minus credit = your cost per share (what IBKR shows as cost basis). Call: strike plus credit = what you got per share.">Net price</th><th style="text-align:left;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap" title="Date you wrote the option">Written</th><th style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap" title="Price at the last scan">Stock now</th><th style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap" title="Put rows: (stock now &minus; your net cost) &times; shares. The credit is already in the net cost, so this is the whole trade: premium plus the stock move. Green = profit, red = loss. It assumes you still hold these shares (the history does not track stock sales). Call rows: the shares were sold; their profit depends on what those shares cost you, which is not in this data.">Profit</th></tr></thead>
         <tbody id="asg-tbody"><tr><td colspan="12" style="text-align:center;padding:40px;color:#6b7280">Loading...</td></tr></tbody>
       </table>
     </div>
@@ -4367,7 +4367,8 @@ function renderAssignments() {
         ? 'Assignments from your broker records' + (first ? ' since ' + histDate(first) : '') + ' (the history keeps every fill it has read; the brokers give the last 365 days).'
         : '<strong>No trade history in this scan.</strong>')
       + ' Open CSPs and CCs are the last scan\'s positions. <b>IBKR sends its data once each night:</b> an IBKR trade or assignment made today shows after the next morning scan. Schwab is current at each scan.'
-      + ' Net price: put = strike &minus; credit (your cost per share); call = strike + credit (what you got per share).';
+      + ' Net price: put = strike &minus; credit (your cost per share); call = strike + credit (what you got per share).'
+      + ' Profit (put rows) = (stock now &minus; net cost) &times; shares, credit included; it assumes you still hold the shares.';
   }
 
   // Summary for one symbol: shares held now (scanner's per-account counts,
@@ -4400,6 +4401,8 @@ function renderAssignments() {
         + ' &middot; Open CSPs: <b>' + op + '</b> contract' + (op === 1 ? '' : 's') + ' (' + asgShares(op * 100) + ' shares)'
         + '<br>Put assigned in this history: <b>' + asgShares(pin) + '</b> shares'
         + (pin ? ', average net cost <b>' + asgMoney(pinCost / pin) + '</b>' : '')
+        + (pin && price[t] ? ', profit at today\'s price ' + histMoneySigned(price[t] * pin - pinCost)
+            + ' <span style="color:#6b7280;font-size:11px">(if you still hold them)</span>' : '')
         + ' &middot; Call assigned (sold): <b>' + asgShares(cout) + '</b> shares'
         + (cout ? ', average net price ' + asgMoney(coutSale / cout) : '');
       sumEl.style.display = 'block';
@@ -4420,8 +4423,23 @@ function renderAssignments() {
       var sh = (c.qty || 0) * 100;
       var net = isPut ? c.strike - c.open_price : c.strike + c.open_price;
       var now = price[c.ticker];
-      var vs = (now && net > 0) ? (now - net) / net * 100 : null;
-      var vsCol = vs === null ? '#6b7280' : (!isPut ? '#4b5563' : vs > 0 ? '#15803d' : vs < 0 ? '#b91c1c' : '#374151');
+      // Profit (John, 2026-12-18: "Profit … green positive number and if
+      // negative red"): put rows only = (stock now − net cost) × shares; the
+      // credit is inside the net cost, so it is the whole trade. A call row
+      // has no profit figure: the cost of the shares delivered is not here.
+      var prof = (isPut && now && net > 0) ? (now - net) * sh : null;
+      var profPct = (prof !== null) ? (now - net) / net * 100 : null;
+      var profCell;
+      if (!isPut) {
+        profCell = '<span style="color:#6b7280" title="Shares sold at ' + asgMoney(net) + '. Their profit depends on what those shares cost you, which is not in this data.">sold</span>';
+      } else if (prof === null) {
+        profCell = '<span style="color:#6b7280" title="No price for this name in the last scan">&mdash;</span>';
+      } else {
+        var pc = profPct > 0 ? '#15803d' : profPct < 0 ? '#b91c1c' : '#374151';
+        profCell = '<span title="(' + asgMoney(now) + ' now &minus; ' + asgMoney(net) + ' cost) &times; ' + asgShares(sh) + ' shares">'
+          + histMoneySigned(prof) + ' <span style="font-size:10px;font-weight:600;color:' + pc + '">'
+          + (profPct > 0 ? '+' : profPct < 0 ? '&minus;' : '') + Math.abs(profPct).toFixed(1) + '%</span></span>';
+      }
       var evCol = isPut ? '#92400e' : '#1e40af';
       return '<tr>'
         + '<td style="' + td + '">' + histDate(c.close_date) + '</td>'
@@ -4435,7 +4453,7 @@ function renderAssignments() {
         + '<td style="' + td + 'text-align:right;font-weight:700;border-left:2px solid #e5e7eb" title="' + (isPut ? 'Cost per share: ' + asgStrike(c.strike) + ' strike &minus; ' + asgMoney(c.open_price) + ' credit' : 'Sale per share: ' + asgStrike(c.strike) + ' strike + ' + asgMoney(c.open_price) + ' credit') + '">' + asgMoney(net) + '</td>'
         + '<td style="' + td + 'color:#4b5563">' + histDate(c.open_date) + '</td>'
         + '<td style="' + td + 'text-align:right">' + (now ? asgMoney(now) : '<span style="color:#6b7280" title="No price for this name in the last scan">n/a</span>') + '</td>'
-        + '<td style="' + td + 'text-align:right;font-weight:600;color:' + vsCol + '">' + (vs === null ? '&mdash;' : (vs > 0 ? '+' : '') + vs.toFixed(1) + '%') + '</td>'
+        + '<td style="' + td + 'text-align:right">' + profCell + '</td>'
         + '</tr>';
     }).join('');
   }
