@@ -530,6 +530,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
           <button class="outline-btn active" onclick="histFilterType('ALL',this)">All</button>
           <button class="outline-btn" onclick="histFilterType('CC',this)">CC</button>
           <button class="outline-btn" onclick="histFilterType('CSP',this)">CSP</button>
+          <button class="outline-btn" onclick="histFilterType('SPREAD',this)" title="The short call of a call spread (A129): a call you sold while the same account held a long call on the same name and expiry at a lower strike. Not a covered call: it is not in CC or All, and not in any CC comparison. The long leg is in the LEAPS view.">Spread</button>
           <button class="outline-btn" onclick="histFilterType('LEAPS',this)" title="Every long call you bought (A76): cost, breakeven = strike + cost, the time value you paid, today's mark and where the stock sits vs breakeven — grouped by symbol, one line per expiration">LEAPS</button>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 10px" id="history-sym-btns">
@@ -2720,10 +2721,34 @@ function histAcctMatch(acct) {
 // the premium book only (CC + CSP) — a long call's cost is not a credit and
 // used to print in the Credit column of the open-lots table.
 function histIsLong(r)   { return ((r && r.strategy) || '').indexOf('LONG_') === 0; }
+// A129: the short leg of a call spread is its own type (SPREAD_SHORT), never
+// a CC — the "Spread" button shows it; "All" stays CC + CSP.
+function histIsSpread(r) { return !!r && r.strategy === 'SPREAD_SHORT'; }
 function histTypeMatch(r) {
-  if (histType === 'LEAPS') return histIsLong(r);
-  if (histType === 'ALL')   return !histIsLong(r);
+  if (histType === 'LEAPS')  return histIsLong(r);
+  if (histType === 'SPREAD') return histIsSpread(r);
+  if (histType === 'ALL')    return !histIsLong(r) && !histIsSpread(r);
   return r.strategy === histType;
+}
+function histTypeCell(r, td) {
+  var sp = histIsSpread(r);
+  var col = r.strategy === 'CC' ? '#1e40af' : r.strategy === 'CSP' ? '#92400e' : sp ? '#3730a3' : '#374151';
+  return '<td style="' + td + 'font-weight:600;color:' + col + '"'
+    + (sp ? ' title="Short leg of a call spread: sold against the long $' + r.spread_long_strike + ' call (same account, same expiry). Its P&amp;L alone is half the trade.">Spread' : '>' + escHtml(r.strategy || ''))
+    + '</td>';
+}
+function histStrikeCell(r, td) {
+  return '<td style="' + td + '">$' + r.strike + ' &middot; ' + fmtExpiry(r.expiry)
+    + (histIsSpread(r) ? ' <span style="font-size:10px;color:#3730a3">/ long $' + r.spread_long_strike + '</span>' : '')
+    + '</td>';
+}
+// A129: a long lot whose contract is the long leg of a call spread (the
+// scanner's A127 pairing, copied onto the lot for this account).
+function histSpreadTag(o) {
+  var legs = (o && o.spread_legs) || [];
+  if (!legs.length) return '';
+  return '<div style="font-size:10px;color:#3730a3;white-space:nowrap">'
+    + legs.map(function(l){ return 'spread: short $' + l.short_strike + ' &times; ' + l.contracts; }).join('<br>') + '</div>';
 }
 function histRowMatch(r) {
   if (!histAcctMatch(r.account)) return false;
@@ -2855,6 +2880,8 @@ function renderTradeHistory() {
       var nPos = allLots.filter(function(o){ return histIsLong(o) && o.src; }).length;
       parts.push('LEAPS: breakeven = strike + cost &middot; time value = cost &minus; intrinsic at the buy &middot; returns on the COST basis, calendar days &middot; today\'s mark and stock price are this scan\'s position rows, joined by contract. Grouped by symbol, oldest expiration first.');
       if (nPos) parts.push('<span style="color:#92400e">' + nPos + ' lot' + (nPos > 1 ? 's' : '') + ' come from the position feed, not fills</span> (IBKR has no fill record until the Flex Trades section is added; Schwab lots older than the 365-day window likewise) &mdash; tagged per row. Closed IBKR LEAPS cannot be shown yet for the same reason.');
+    } else if (histType === 'SPREAD') {
+      parts.push('Spread = the short call of a call spread (A129): sold while the same account held a long call on the same name and expiry at a lower strike. Each row is that short leg only &mdash; its P&amp;L alone is half the trade; the long leg is in the LEAPS view. These rows are in no CC count or comparison. Newest first.');
     } else {
       parts.push('Returns on the strike basis (credit / strike), calendar days. Newest first.');
     }
@@ -2867,12 +2894,11 @@ function renderTradeHistory() {
     tbody.innerHTML = cycles.map(function(c) {
       var howCol = c.how_closed === 'assigned' ? '#b45309' : c.how_closed === 'expired' ? '#6b7280' : '#374151';
       var planned = c.ann_planned_pct, realized = c.ann_realized_pct;
-      var typeCol = c.strategy === 'CC' ? '#1e40af' : c.strategy === 'CSP' ? '#92400e' : '#374151';
       return '<tr>'
         + '<td style="' + td + 'font-weight:700">' + escHtml(c.ticker) + '</td>'
         + '<td style="' + td + '">' + escHtml(c.account || '') + '</td>'
-        + '<td style="' + td + 'font-weight:600;color:' + typeCol + '">' + escHtml(c.strategy || '') + '</td>'
-        + '<td style="' + td + '">$' + c.strike + ' &middot; ' + fmtExpiry(c.expiry) + '</td>'
+        + histTypeCell(c, td)
+        + histStrikeCell(c, td)
         + '<td style="' + td + 'text-align:right">' + (c.qty || 0) + '</td>'
         + '<td style="' + td + 'border-left:2px solid #bbf7d0">' + histDate(c.open_date) + '</td>'
         + '<td style="' + td + 'text-align:right">' + histSpot(c.open_spot, c.open_spot_src) + histRange(c.open_range_pct, c.open_r20_low, c.open_r20_high) + '</td>'
@@ -2896,12 +2922,11 @@ function renderTradeHistory() {
     obody.innerHTML = lots.length ? lots.map(function(o) {
       var od = histDateObj(o.open_date);
       var soFar = (od && scanD) ? Math.round((scanD - od) / 86400000) : null;
-      var typeCol = o.strategy === 'CC' ? '#1e40af' : o.strategy === 'CSP' ? '#92400e' : '#374151';
       return '<tr>'
         + '<td style="' + td + 'font-weight:700">' + escHtml(o.ticker) + '</td>'
         + '<td style="' + td + '">' + escHtml(o.account || '') + '</td>'
-        + '<td style="' + td + 'font-weight:600;color:' + typeCol + '">' + escHtml(o.strategy || '') + '</td>'
-        + '<td style="' + td + '">$' + o.strike + ' &middot; ' + fmtExpiry(o.expiry) + '</td>'
+        + histTypeCell(o, td)
+        + histStrikeCell(o, td)
         + '<td style="' + td + 'text-align:right">' + (o.qty || 0) + '</td>'
         + '<td style="' + td + '">' + histDate(o.open_date) + '</td>'
         + '<td style="' + td + 'text-align:right">' + histSpot(o.open_spot, o.open_spot_src) + histRange(o.open_range_pct, o.open_r20_low, o.open_r20_high) + '</td>'
@@ -3083,7 +3108,7 @@ function renderLeapsHistory(cycles, lots, th) {
         html += '<tr' + (first ? ' style="border-top:2px solid #e5e7eb"' : '') + '>'
           + '<td style="' + td + 'font-weight:700">' + escHtml(o.ticker) + '</td>'
           + '<td style="' + td + '">' + escHtml(o.account || '') + '</td>'
-          + '<td style="' + td + '">$' + o.strike + ' &middot; ' + fmtExpiry(o.expiry) + '</td>'
+          + '<td style="' + td + '">$' + o.strike + ' &middot; ' + fmtExpiry(o.expiry) + histSpreadTag(o) + '</td>'
           + '<td style="' + td + 'text-align:right;' + (dte !== null && dte < 365 ? 'color:#b45309;font-weight:600' : '') + '">' + histNum(dte) + '</td>'
           + '<td style="' + td + 'text-align:right">' + (o.qty || 0) + '</td>'
           + '<td style="' + td + 'border-left:2px solid #bbf7d0">' + (o.open_date ? histDate(o.open_date) : '<span style="color:#6b7280">date unknown</span>') + histSrcTag(o.src) + '</td>'
