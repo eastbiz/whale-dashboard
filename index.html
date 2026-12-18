@@ -168,7 +168,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
     <button class="tab" onclick="showTab('actions',this);renderActions()">CSP / CC Actions</button>
     <button class="tab" onclick="showTab('positions',this)">Positions</button>
     <button class="tab" onclick="showTab('history',this);renderTradeHistoryPage()" title="Every option fill from the brokers (A73): stock price when you wrote and when you closed, what the trade actually returned for the days held">Trade History</button>
-    <button class="tab" onclick="showTab('assign',this);renderAssignmentsPage()" title="Every put and call assignment on file: the shares you received or sold, the strike, the credit and your net price. Below it, the open CSPs and CCs that can still be assigned (A126)">Assignments</button>
+    <button class="tab" onclick="showTab('assign',this);renderAssignmentsPage()" title="Every put and call assignment on file: the shares you received or sold, the strike, the credit, your cost basis (put) or net sale price (call). Below it, the open CSPs and CCs that can still be assigned (A126)">Assignments</button>
   </div>
 
   <!-- MARKET -->
@@ -589,12 +589,18 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
     </div>
     <div id="asg-feed-warning" style="display:none;margin:0 0 10px;padding:9px 13px;border:1px solid #fecaca;border-left:4px solid #dc2626;border-radius:8px;background:#fef2f2;color:#991b1b;font-size:12px;line-height:1.5"></div>
     <div id="asg-note" style="font-size:11px;color:#4b5563;margin:0 0 8px;line-height:1.5"></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 6px" id="asg-type-btns">
+      <span style="font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;margin-right:2px">Type</span>
+      <button class="outline-btn active" onclick="asgFilterType('ALL',this)">All</button>
+      <button class="outline-btn" onclick="asgFilterType('CC',this)" title="Call assignments (shares sold) and open covered calls">CC</button>
+      <button class="outline-btn" onclick="asgFilterType('CSP',this)" title="Put assignments (shares received) and open cash-secured puts">CSP</button>
+    </div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 10px" id="asg-sym-btns"></div>
     <div id="asg-summary" style="display:none;margin:0 0 12px;padding:9px 13px;border:1px solid #e5e7eb;border-radius:8px;background:#f9fafb;font-size:12px;color:#374151;line-height:1.7"></div>
     <div style="font-size:12px;font-weight:600;color:#374151;margin:4px 0 6px">Assignments &mdash; shares you received (put) or sold (call)</div>
     <div style="overflow-x:auto;">
       <table style="width:100%;border-collapse:collapse;font-size:12px" id="asg-table">
-        <thead><tr style="border-bottom:2px solid #e5e7eb"><th style="text-align:left;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap">Assigned</th><th style="text-align:left;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap">Symbol</th><th style="text-align:left;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap">Acct</th><th style="text-align:left;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap" title="Put assigned = you bought the shares at the strike. Call assigned = your shares were sold (called away) at the strike.">Event</th><th style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap">Contracts</th><th style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap" title="Plus = shares you received; minus = shares that left your account">Shares</th><th style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap">Strike</th><th style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap" title="Premium per share you received when you wrote the option">Credit</th><th style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap;border-left:2px solid #e5e7eb" title="Put: strike minus credit = your cost per share (what IBKR shows as cost basis). Call: strike plus credit = what you got per share.">Net price</th><th style="text-align:left;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap" title="Date you wrote the option">Written</th><th style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap" title="Price at the last scan">Stock now</th><th style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap" title="Put rows: (stock now &minus; your net cost) &times; shares. The credit is already in the net cost, so this is the whole trade: premium plus the stock move. Green = profit, red = loss. It assumes you still hold these shares (the history does not track stock sales). Call rows: the shares were sold; their profit depends on what those shares cost you, which is not in this data.">Profit</th></tr></thead>
+        <thead><tr style="border-bottom:2px solid #e5e7eb"><th style="text-align:left;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap">Assigned</th><th style="text-align:left;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap">Symbol</th><th style="text-align:left;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap">Acct</th><th style="text-align:left;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap" title="Put assigned = you bought the shares at the strike. Call assigned = your shares were sold (called away) at the strike.">Event</th><th style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap">Contracts</th><th style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap" title="Plus = shares you received; minus = shares that left your account">Shares</th><th style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap">Strike</th><th style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap" title="Premium per share you received when you wrote the option">Credit</th><th id="asg-net-th" style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap;border-left:2px solid #e5e7eb" title="Put: cost basis = strike minus credit, your cost per share. Call: net sale price = strike plus credit, what you got per share.">Cost basis / net sale</th><th style="text-align:left;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap" title="Date you wrote the option">Written</th><th style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap" title="Price at the last scan">Stock now</th><th style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap" title="Put rows: (stock now &minus; your cost basis) &times; shares. The credit is already in the cost basis, so this is the whole trade: premium plus the stock move. Green = profit, red = loss. It assumes you still hold these shares (the history does not track stock sales). Call rows: the shares were sold; their profit depends on what those shares cost you, which is not in this data.">Profit</th></tr></thead>
         <tbody id="asg-tbody"><tr><td colspan="12" style="text-align:center;padding:40px;color:#6b7280">Loading...</td></tr></tbody>
       </table>
     </div>
@@ -4278,9 +4284,19 @@ function filterActions(f, btn) {
 //                 row has its own credit and net price;
 //   open        = data.position_actions rows of type CSP / CC (this scan's
 //                 position feed, the rows the Actions page prints).
-// Net price: put = strike − credit (the cost basis IBKR books on the shares);
-// call = strike + credit (what the shares were sold for, premium included).
-var asgAcct = 'ALL', asgTicker = 'ALL';
+// Cost basis (put) = strike − credit: the cost basis IBKR books on the shares.
+// Net sale price (call) = strike + credit: what the shares were sold for,
+// premium included (the premium adds to the sale proceeds).
+// Type buttons (John, 2026-12-18: "buttons for CC, CSP same like on TRADE
+// HISTORY") filter both tables; with one symbol chosen each table ends in a
+// total row per type with share-weighted averages. No total across symbols:
+// prices of different stocks do not average.
+var asgAcct = 'ALL', asgTicker = 'ALL', asgType = 'ALL';
+function asgFilterType(t, btn) {
+  asgType = t;
+  if (btn) { btn.parentElement.querySelectorAll('.outline-btn').forEach(function(b){ b.classList.remove('active'); }); btn.classList.add('active'); }
+  if (data) renderAssignmentsPage();
+}
 function asgFilterAcct(a, btn) {
   asgAcct = a;
   if (btn) { btn.parentElement.querySelectorAll('.outline-btn').forEach(function(b){ b.classList.remove('active'); }); btn.classList.add('active'); }
@@ -4341,8 +4357,10 @@ function renderAssignments() {
 
   // Symbol buttons: every name with an assignment or an open CSP / CC in
   // the chosen account; the count is rows on this page for that name.
+  var asgTyM  = function(c){ return asgType === 'ALL' || c.strategy === asgType; };
+  var openTyM = function(r){ return asgType === 'ALL' || r.type === asgType; };
   var counts = {};
-  asgA.concat(openA).forEach(function(r){ if (r.ticker) counts[r.ticker] = (counts[r.ticker] || 0) + 1; });
+  asgA.filter(asgTyM).concat(openA.filter(openTyM)).forEach(function(r){ if (r.ticker) counts[r.ticker] = (counts[r.ticker] || 0) + 1; });
   var tickers = Object.keys(counts).sort();
   if (asgTicker !== 'ALL' && tickers.indexOf(asgTicker) < 0) asgTicker = 'ALL';
   var sb = document.getElementById('asg-sym-btns');
@@ -4356,8 +4374,12 @@ function renderAssignments() {
     sb.innerHTML = sh;
   }
   var tMatch = function(r){ return asgTicker === 'ALL' || r.ticker === asgTicker; };
-  var asg  = asgA.filter(tMatch);
-  var open = openA.filter(tMatch);
+  var asgAllT  = asgA.filter(tMatch);       // every type: the summary box
+  var openAllT = openA.filter(tMatch);
+  var asg  = asgAllT.filter(asgTyM);        // the type buttons: the tables
+  var open = openAllT.filter(openTyM);
+  var netTh = document.getElementById('asg-net-th');
+  if (netTh) netTh.innerHTML = asgType === 'CSP' ? 'Cost basis' : asgType === 'CC' ? 'Net sale price' : 'Cost basis / net sale';
 
   var note = document.getElementById('asg-note');
   if (note) {
@@ -4367,8 +4389,9 @@ function renderAssignments() {
         ? 'Assignments from your broker records' + (first ? ' since ' + histDate(first) : '') + ' (the history keeps every fill it has read; the brokers give the last 365 days).'
         : '<strong>No trade history in this scan.</strong>')
       + ' Open CSPs and CCs are the last scan\'s positions. <b>IBKR sends its data once each night:</b> an IBKR trade or assignment made today shows after the next morning scan. Schwab is current at each scan.'
-      + ' Net price: put = strike &minus; credit (your cost per share); call = strike + credit (what you got per share).'
-      + ' Profit (put rows) = (stock now &minus; net cost) &times; shares, credit included; it assumes you still hold the shares.';
+      + ' Cost basis (put) = strike &minus; credit. Net sale price (call) = strike + credit: the premium adds to what you got for the shares.'
+      + ' Profit (put rows) = (stock now &minus; cost basis) &times; shares, credit included; it assumes you still hold the shares.'
+      + ' Choose one symbol to see the totals and average prices.';
   }
 
   // Summary for one symbol: shares held now (scanner's per-account counts,
@@ -4383,9 +4406,9 @@ function renderAssignments() {
       var held = 0, heldParts = [];
       cap.forEach(function(c){ if (asgAcctMatch(c.account) && c.shares > 0) { held += c.shares; heldParts.push(escHtml(c.account) + ' ' + asgShares(c.shares)); } });
       var oc = 0, op = 0;
-      open.forEach(function(r){ if (r.type === 'CC') oc += (r.contracts || 0); else op += (r.contracts || 0); });
+      openAllT.forEach(function(r){ if (r.type === 'CC') oc += (r.contracts || 0); else op += (r.contracts || 0); });
       var pin = 0, pinCost = 0, cout = 0, coutSale = 0;
-      asg.forEach(function(c) {
+      asgAllT.forEach(function(c) {
         var sh = (c.qty || 0) * 100;
         if (c.strategy === 'CSP') { pin += sh; pinCost += sh * (c.strike - c.open_price); }
         else { cout += sh; coutSale += sh * (c.strike + c.open_price); }
@@ -4400,11 +4423,11 @@ function renderAssignments() {
         + ' &middot; Open CCs: <b>' + oc + '</b> contract' + (oc === 1 ? '' : 's') + ' (' + asgShares(oc * 100) + ' shares)'
         + ' &middot; Open CSPs: <b>' + op + '</b> contract' + (op === 1 ? '' : 's') + ' (' + asgShares(op * 100) + ' shares)'
         + '<br>Put assigned in this history: <b>' + asgShares(pin) + '</b> shares'
-        + (pin ? ', average net cost <b>' + asgMoney(pinCost / pin) + '</b>' : '')
+        + (pin ? ', average cost basis <b>' + asgMoney(pinCost / pin) + '</b>' : '')
         + (pin && price[t] ? ', profit at today\'s price ' + histMoneySigned(price[t] * pin - pinCost)
             + ' <span style="color:#6b7280;font-size:11px">(if you still hold them)</span>' : '')
         + ' &middot; Call assigned (sold): <b>' + asgShares(cout) + '</b> shares'
-        + (cout ? ', average net price ' + asgMoney(coutSale / cout) : '');
+        + (cout ? ', average net sale price ' + asgMoney(coutSale / cout) : '');
       sumEl.style.display = 'block';
     }
   }
@@ -4436,7 +4459,7 @@ function renderAssignments() {
         profCell = '<span style="color:#6b7280" title="No price for this name in the last scan">&mdash;</span>';
       } else {
         var pc = profPct > 0 ? '#15803d' : profPct < 0 ? '#b91c1c' : '#374151';
-        profCell = '<span title="(' + asgMoney(now) + ' now &minus; ' + asgMoney(net) + ' cost) &times; ' + asgShares(sh) + ' shares">'
+        profCell = '<span title="(' + asgMoney(now) + ' now &minus; ' + asgMoney(net) + ' cost basis) &times; ' + asgShares(sh) + ' shares">'
           + histMoneySigned(prof) + ' <span style="font-size:10px;font-weight:600;color:' + pc + '">'
           + (profPct > 0 ? '+' : profPct < 0 ? '&minus;' : '') + Math.abs(profPct).toFixed(1) + '%</span></span>';
       }
@@ -4450,12 +4473,12 @@ function renderAssignments() {
         + '<td style="' + td + 'text-align:right">' + (isPut ? '+' : '&minus;') + asgShares(sh) + '</td>'
         + '<td style="' + td + 'text-align:right">' + asgStrike(c.strike) + '</td>'
         + '<td style="' + td + 'text-align:right">' + asgMoney(c.open_price) + '</td>'
-        + '<td style="' + td + 'text-align:right;font-weight:700;border-left:2px solid #e5e7eb" title="' + (isPut ? 'Cost per share: ' + asgStrike(c.strike) + ' strike &minus; ' + asgMoney(c.open_price) + ' credit' : 'Sale per share: ' + asgStrike(c.strike) + ' strike + ' + asgMoney(c.open_price) + ' credit') + '">' + asgMoney(net) + '</td>'
+        + '<td style="' + td + 'text-align:right;font-weight:700;border-left:2px solid #e5e7eb" title="' + (isPut ? 'Cost basis: ' + asgStrike(c.strike) + ' strike &minus; ' + asgMoney(c.open_price) + ' credit' : 'Net sale price: ' + asgStrike(c.strike) + ' strike + ' + asgMoney(c.open_price) + ' credit') + '">' + asgMoney(net) + '</td>'
         + '<td style="' + td + 'color:#4b5563">' + histDate(c.open_date) + '</td>'
         + '<td style="' + td + 'text-align:right">' + (now ? asgMoney(now) : '<span style="color:#6b7280" title="No price for this name in the last scan">n/a</span>') + '</td>'
         + '<td style="' + td + 'text-align:right">' + profCell + '</td>'
         + '</tr>';
-    }).join('');
+    }).join('') + asgTotalRows(asg, price);
   }
 
   open.sort(function(a, b){
@@ -4495,8 +4518,95 @@ function renderAssignments() {
         + '<td style="' + td + 'text-align:right">' + (now ? asgMoney(now) : '&mdash;') + '</td>'
         + '<td style="' + td + 'text-align:right">' + distTxt + '</td>'
         + '</tr>';
-    }).join('');
+    }).join('') + asgOpenTotalRows(open, price);
   }
+}
+// Total rows (one symbol only). Averages are weighted by shares, so the
+// average cost basis = average strike − average credit, and the profit
+// total equals the sum of the rows' profits.
+var ASG_TOT_TD = 'padding:7px 5px;white-space:nowrap;background:#f9fafb;font-weight:700;';
+function asgAvgSmall() { return '<span style="font-size:10px;font-weight:400;color:#6b7280">avg </span>'; }
+function asgAcctsOf(rows) {
+  var a = {}; rows.forEach(function(r){ if (r.account) a[r.account] = 1; });
+  return escHtml(Object.keys(a).sort().join(', '));
+}
+function asgTotalRows(rows, price) {
+  if (!rows.length) return '';
+  if (asgTicker === 'ALL') return '<tr><td colspan="12" style="padding:7px 5px;color:#6b7280;font-size:11px;background:#f9fafb">Choose one symbol to see the total and the average price.</td></tr>';
+  var out = '';
+  ['CSP', 'CC'].forEach(function(kind) {
+    var rs = rows.filter(function(c){ return c.strategy === kind; });
+    if (!rs.length) return;
+    var isPut = kind === 'CSP', ctr = 0, sh = 0, kSum = 0, crSum = 0;
+    rs.forEach(function(c){ var s = (c.qty || 0) * 100; ctr += (c.qty || 0); sh += s; kSum += s * c.strike; crSum += s * c.open_price; });
+    if (!sh) return;
+    var avgK = kSum / sh, avgCr = crSum / sh, avgNet = isPut ? avgK - avgCr : avgK + avgCr;
+    var now = price[asgTicker], profCell;
+    if (!isPut) profCell = '<span style="color:#6b7280;font-weight:400">sold</span>';
+    else if (!(now > 0) || !(avgNet > 0)) profCell = '<span style="color:#6b7280">&mdash;</span>';
+    else {
+      var pp = (now - avgNet) / avgNet * 100, pc = pp > 0 ? '#15803d' : pp < 0 ? '#b91c1c' : '#374151';
+      profCell = '<span title="(' + asgMoney(now) + ' now &minus; ' + asgMoney(avgNet) + ' average cost basis) &times; ' + asgShares(sh) + ' shares">'
+        + histMoneySigned((now - avgNet) * sh) + ' <span style="font-size:10px;font-weight:600;color:' + pc + '">'
+        + (pp > 0 ? '+' : pp < 0 ? '&minus;' : '') + Math.abs(pp).toFixed(1) + '%</span></span>';
+    }
+    var top = out ? '' : 'border-top:2px solid #d1d5db;';
+    out += '<tr>'
+      + '<td style="' + ASG_TOT_TD + top + '">Total</td>'
+      + '<td style="' + ASG_TOT_TD + top + '">' + escHtml(asgTicker) + '</td>'
+      + '<td style="' + ASG_TOT_TD + top + 'font-weight:400">' + asgAcctsOf(rs) + '</td>'
+      + '<td style="' + ASG_TOT_TD + top + 'color:' + (isPut ? '#92400e' : '#1e40af') + '">' + (isPut ? 'Put assigned' : 'Call assigned')
+        + ' <span style="font-weight:400;color:#6b7280">' + rs.length + ' lot' + (rs.length === 1 ? '' : 's') + '</span></td>'
+      + '<td style="' + ASG_TOT_TD + top + 'text-align:right">' + ctr + '</td>'
+      + '<td style="' + ASG_TOT_TD + top + 'text-align:right">' + (isPut ? '+' : '&minus;') + asgShares(sh) + '</td>'
+      + '<td style="' + ASG_TOT_TD + top + 'text-align:right">' + asgAvgSmall() + asgMoney(avgK) + '</td>'
+      + '<td style="' + ASG_TOT_TD + top + 'text-align:right">' + asgAvgSmall() + asgMoney(avgCr) + '</td>'
+      + '<td style="' + ASG_TOT_TD + top + 'text-align:right;border-left:2px solid #e5e7eb" title="' + (isPut ? 'Average cost basis' : 'Average net sale price') + ', weighted by shares">'
+        + asgAvgSmall() + asgMoney(avgNet) + '</td>'
+      + '<td style="' + ASG_TOT_TD + top + '"></td>'
+      + '<td style="' + ASG_TOT_TD + top + 'text-align:right;font-weight:400">' + (now > 0 ? asgMoney(now) : '&mdash;') + '</td>'
+      + '<td style="' + ASG_TOT_TD + top + 'text-align:right">' + profCell + '</td>'
+      + '</tr>';
+  });
+  return out;
+}
+function asgOpenTotalRows(rows, price) {
+  if (!rows.length) return '';
+  if (asgTicker === 'ALL') return '<tr><td colspan="12" style="padding:7px 5px;color:#6b7280;font-size:11px;background:#f9fafb">Choose one symbol to see the total and the average strike.</td></tr>';
+  var out = '';
+  ['CC', 'CSP'].forEach(function(kind) {
+    var rs = rows.filter(function(r){ return r.type === kind; });
+    if (!rs.length) return;
+    var isCC = kind === 'CC', ctr = 0, kSum = 0, crSum = 0, noCredit = 0;
+    rs.forEach(function(r){
+      var n = r.contracts || 0; ctr += n; kSum += n * r.strike;
+      if (r.premium_received === null || r.premium_received === undefined) noCredit++;
+      else crSum += n * Number(r.premium_received);
+    });
+    if (!ctr) return;
+    var avgK = kSum / ctr, avgCr = noCredit ? null : crSum / ctr;
+    var avgNet = avgCr === null ? null : (isCC ? avgK + avgCr : avgK - avgCr);
+    var now = price[asgTicker];
+    var top = out ? '' : 'border-top:2px solid #d1d5db;';
+    out += '<tr>'
+      + '<td style="' + ASG_TOT_TD + top + '">Total</td>'
+      + '<td style="' + ASG_TOT_TD + top + 'font-weight:400">' + asgAcctsOf(rs) + '</td>'
+      + '<td style="' + ASG_TOT_TD + top + 'color:' + (isCC ? '#1e40af' : '#92400e') + '">' + kind
+        + ' <span style="font-weight:400;color:#6b7280">' + rs.length + ' position' + (rs.length === 1 ? '' : 's') + '</span></td>'
+      + '<td style="' + ASG_TOT_TD + top + 'text-align:right">' + ctr + '</td>'
+      + '<td style="' + ASG_TOT_TD + top + 'text-align:right">' + asgShares(ctr * 100) + '</td>'
+      + '<td style="' + ASG_TOT_TD + top + 'text-align:right">' + asgAvgSmall() + asgMoney(avgK) + '</td>'
+      + '<td style="' + ASG_TOT_TD + top + '"></td>'
+      + '<td style="' + ASG_TOT_TD + top + '"></td>'
+      + '<td style="' + ASG_TOT_TD + top + 'text-align:right"' + (noCredit ? ' title="' + noCredit + ' position(s) have no credit in the feed"' : '') + '>'
+        + (avgCr === null ? '&mdash;' : asgAvgSmall() + asgMoney(avgCr)) + '</td>'
+      + '<td style="' + ASG_TOT_TD + top + 'text-align:right;border-left:2px solid #e5e7eb" title="Weighted by contracts">'
+        + (avgNet === null ? '&mdash;' : (isCC ? 'sell at ' : 'buy at ') + asgAvgSmall() + asgMoney(avgNet)) + '</td>'
+      + '<td style="' + ASG_TOT_TD + top + 'text-align:right;font-weight:400">' + (now > 0 ? asgMoney(now) : '&mdash;') + '</td>'
+      + '<td style="' + ASG_TOT_TD + top + '"></td>'
+      + '</tr>';
+  });
+  return out;
 }
 // Whole dollars stay whole, cents keep two decimals (A120 rule, like the
 // scanner's fmt_target: $10.60 never prints as "$11").
