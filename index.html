@@ -3179,7 +3179,8 @@ var VSB_TIP = 'Compared with your best similar closed deal: same name and type, 
   + 'STOCK: put lower / call higher is better (within 1% = same). '
   + 'PREMIUM: dollars vs that deal (within 2% = same), and at least 2x what you paid to close it, else worse. '
   + 'BUY AT = strike - premium, SELL AT = strike + premium (within 0.5% = same). '
-  + 'Best deal = no line worse and the buy / sell price better.';
+  + 'Best deal = no line worse and the buy / sell price better. '
+  + 'A put strike above the stock (coarse strikes, e.g. GRAB $3) is matched on days only, not on delta (A131).';
 function vsbMoney(v) {
   return '$' + Number(v).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 }
@@ -3202,15 +3203,17 @@ function vsBestBlock(o) {
   if (!v) return '';
   if (v.none) {
     return '<div style="margin-top:8px;font-size:11px;color:#6b7280" title="' + escHtml(VSB_TIP) + '">No closed '
-      + escHtml(o.ticker) + ' ' + escHtml(v.kind) + ' like this (&delta;' + Number(v.delta).toFixed(2) + ', ' + v.dte
+      + escHtml(o.ticker) + ' ' + escHtml(v.kind) + ' like this ('
+      + (v.wide ? '' : '&delta;' + Number(v.delta).toFixed(2) + ', ') + v.dte
       + ' d) in the last 6 months to compare.</div>';
   }
   var b = v.best || {}, n = v.now || {}, st = v.stock || {}, pr = v.premium || {}, ef = v.eff || {};
   var ppd = Number(b.ppd || 0);
   var title = 'vs your best ' + escHtml(o.ticker) + ' ' + escHtml(v.kind) + ' like this: '
     + vsbMd(b.open_date) + ' $' + b.strike + ' ' + vsbIso(b.expiry) + ' &middot; &delta;' + Number(b.delta).toFixed(2)
-    + ' &middot; ' + b.dte + ' d &middot; ' + (ppd >= 0 ? 'kept ' : 'lost ') + vsbMoney(Math.abs(ppd)).replace(/\.\d\d$/, '')
-    + ' per contract per day';
+    + ' &middot; ' + b.dte + ' d &middot; ' + (ppd >= 0 ? 'kept ' : 'lost ')
+    + (Math.abs(ppd) >= 10 ? '$' + Math.round(Math.abs(ppd)).toLocaleString('en-US') : vsbMoney(Math.abs(ppd)))
+    + ' per contract per day';   // rounded, not cut: GRAB $2.60 used to print "$2" 
   var sp = Number(st.pct || 0);
   var stockTxt = vsbMoney(n.price) + ' vs ' + vsbMoney(b.open_spot) + ' &middot; '
     + (Math.abs(sp) < 0.05 ? 'the same' : Math.abs(sp).toFixed(1) + '% ' + (sp < 0 ? 'lower' : 'higher'));
@@ -3221,6 +3224,11 @@ function vsBestBlock(o) {
         ? 'it closed at ' + vsbMoney(b.close_price)
         : Number(pr.close_mult).toFixed(1) + '&times; its ' + vsbMoney(b.close_price) + ' close'
           + (pr.close_ok ? '' : ' (you want 2&times; = ' + vsbMoney(pr.close_want) + ')'));
+  if (pr.split) {   // A131: in-the-money put, so show what is time value
+    premTxt += '<br><span style="color:#4b5563">time value ' + vsbMoney(pr.split.now_time) + ' vs '
+      + vsbMoney(pr.split.then_time) + ' &middot; in the money ' + vsbMoney(pr.split.now_intrinsic)
+      + ' vs ' + vsbMoney(pr.split.then_intrinsic) + '</span>';
+  }
   var ed = Number(ef.diff || 0);
   var effTxt = vsbMoney(ef.now) + ' vs ' + vsbMoney(ef.then) + ' if ' + (v.strategy === 'CSP' ? 'assigned' : 'called')
     + ' &middot; ' + (Math.abs(ed) < 0.005 ? 'the same'
@@ -3235,6 +3243,8 @@ function vsBestBlock(o) {
     + '<table style="border-collapse:collapse;width:100%">'
     + row('STOCK', st.verdict, stockTxt) + row('PREMIUM', pr.verdict, premTxt) + row(escHtml(ef.label || ''), ef.verdict, effTxt)
     + '</table>'
+    + (v.wide ? '<div style="margin-top:4px;font-size:11px;color:#4b5563">&#8505; $' + n.strike
+        + ' strike is above the stock: matched on days only, not on delta (&delta;' + Number(n.delta).toFixed(2) + ' now)</div>' : '')
     + (v.earn_note ? '<div style="margin-top:4px;font-size:11px;color:#92400e">&#9888; ' + escHtml(v.earn_note) + '</div>' : '')
     + '</div>';
 }
