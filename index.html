@@ -443,6 +443,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
               <th onclick="actionsSort('account')" style="text-align:left;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600; cursor:pointer;user-select:none;white-space:nowrap">Acct<span id="atsi-account"></span></th>
               <th onclick="actionsSort('strike')" style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600; cursor:pointer;user-select:none;white-space:nowrap">Strike<span id="atsi-strike"></span></th>
               <th onclick="actionsSort('dte')" style="text-align:center;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600; cursor:pointer;user-select:none;white-space:nowrap">DTE<span id="atsi-dte"></span></th>
+              <th onclick="actionsSort('days_held')" title="Days since you opened the position (quantity-weighted when lots were opened on different days). From your trade history; a dash = no opening fill on file." style="text-align:center;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600; cursor:pointer;user-select:none;white-space:nowrap">Held<span id="atsi-days_held"></span></th>
               <th style="text-align:center;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600;white-space:nowrap">Ctr</th>
               <th onclick="actionsSort('premium_received')" style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600; cursor:pointer;user-select:none;white-space:nowrap">Fill<span id="atsi-premium_received"></span></th>
               <th onclick="actionsSort('mark')" style="text-align:right;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600; cursor:pointer;user-select:none;white-space:nowrap">Mark<span id="atsi-mark"></span></th>
@@ -455,7 +456,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
               <th onclick="actionsSort('action')" style="text-align:left;padding:6px 5px;font-size:10px;text-transform:uppercase;color:#4b5563;font-weight:600; cursor:pointer;user-select:none;white-space:nowrap">Action / Reason<span id="atsi-action"></span></th>
             </tr>
           </thead>
-          <tbody id="actions-tbody"><tr><td colspan="14" style="text-align:center;padding:30px;color:#6b7280">Loading...</td></tr></tbody>
+          <tbody id="actions-tbody"><tr><td colspan="15" style="text-align:center;padding:30px;color:#6b7280">Loading...</td></tr></tbody>
           <tfoot id="actions-tfoot"></tfoot>
         </table>
       </div>
@@ -3960,7 +3961,7 @@ function actionsDerive(r) {
 
 var actionsSortCol = 'dte';
 var actionsSortAsc = true;
-var ACTIONS_SORT_COLS = ['ticker','account','strike','dte','premium_received','mark','pnl_dollar','remaining_prem','ann_roi_remaining','day_chg_pct','dist_to_be_pct','action'];
+var ACTIONS_SORT_COLS = ['ticker','account','strike','dte','days_held','premium_received','mark','pnl_dollar','remaining_prem','ann_roi_remaining','day_chg_pct','dist_to_be_pct','action'];
 
 // LEAPS sort defaults to biggest P&L first — DTE is meaningless on a 2028 call.
 var leapsSortCol = 'pnl_dollar';
@@ -4021,7 +4022,7 @@ function renderActionsTable() {
   var tfoot = document.getElementById('actions-tfoot');
   if (tfoot) tfoot.innerHTML = '';
   if (!data || !data.position_actions) {
-    tbody.innerHTML = '<tr><td colspan="14" style="text-align:center;padding:30px;color:#6b7280">No position data — run a scan first</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="15" style="text-align:center;padding:30px;color:#6b7280">No position data — run a scan first</td></tr>';
     return;
   }
 
@@ -4039,7 +4040,7 @@ function renderActionsTable() {
   rows = sortPosRows(rows, actionsSortCol, actionsSortAsc);
 
   if (!rows.length) {
-    tbody.innerHTML = '<tr><td colspan="14" style="text-align:center;padding:30px;color:#6b7280">No open CSP/CC positions'
+    tbody.innerHTML = '<tr><td colspan="15" style="text-align:center;padding:30px;color:#6b7280">No open CSP/CC positions'
       + (accountFilter !== 'ALL' ? ' in ' + accountFilter : '') + '.</td></tr>';
     return;
   }
@@ -4073,6 +4074,7 @@ function renderActionsTable() {
       + '<td style="padding:6px 5px;text-align:center">'
         + '<span style="font-weight:700;color:' + dteColor(r.dte) + '">' + r.dte + 'd</span>'
         + '<div style="font-size:10px;color:#6b7280;white-space:nowrap">' + fmtExpiry(r.expiry) + '</div></td>'
+      + heldCell(r)
       + '<td style="padding:6px 5px;text-align:center">' + (r.contracts || 0) + '</td>'
       + '<td style="padding:6px 5px;text-align:right;font-family:monospace">$' + (r.premium_received || 0).toFixed(2)
         + '<div style="font-size:10px;color:#6b7280;white-space:nowrap">$' + Math.round(d.totalCredit).toLocaleString() + ' credit</div></td>'
@@ -4098,6 +4100,22 @@ function renderActionsTable() {
 
   tbody.innerHTML = html;
   if (tfoot) tfoot.innerHTML = actionsTotalRow(rows, accountFilter);
+}
+
+// A133 (John, 2026-12-21): days held, ONE column ("I am concerned about
+// width"). The scanner publishes days_held (quantity-weighted over the open
+// lots in trade_history) and open_date (first lot). The full "N of M days"
+// is in the TAKE PROFIT reason when the fast-profit rule fires; here it is a
+// tooltip only. null = no opening fill on file (opened before the history
+// window) -> a dash, never 0.
+function heldCell(r) {
+  var dh = r.days_held;
+  if (dh === null || dh === undefined) {
+    return '<td style="padding:6px 5px;text-align:center;color:#6b7280" title="No opening fill on file">&#8212;</td>';
+  }
+  var tip = 'Opened ' + (r.open_date ? fmtExpiry(r.open_date) : 'date unknown')
+    + ' \u00b7 ' + dh + ' of ' + (dh + (r.dte || 0)) + ' days';
+  return '<td style="padding:6px 5px;text-align:center" title="' + escHtml(tip) + '">' + dh + 'd</td>';
 }
 
 // Total row under the CSP/CC table (John, 2026-12-02: "make total in the
@@ -4150,7 +4168,7 @@ function actionsTotalRow(rows, accountFilter) {
     + '<td class="stick" style="' + td + 'font-weight:800">Total'
       + '<div style="font-size:10px;font-weight:400;color:#6b7280;white-space:nowrap">' + who + '</div></td>'
     + '<td style="' + td + 'font-size:11px;color:#4b5563">' + (accountFilter === 'ALL' ? 'All' : escHtml(accountFilter)) + '</td>'
-    + nil + nil + nil
+    + nil + nil + nil + nil
     + '<td style="' + td + 'text-align:right;font-family:monospace;font-weight:600">$' + Math.round(credit).toLocaleString()
       + '<div style="font-size:10px;font-weight:400;color:#6b7280">credit</div></td>'
     + nil
