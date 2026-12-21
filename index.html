@@ -492,6 +492,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
             </tr>
           </thead>
           <tbody id="leaps-tbody"><tr><td colspan="12" style="text-align:center;padding:30px;color:#6b7280">Loading...</td></tr></tbody>
+          <tfoot id="leaps-tfoot"></tfoot>
         </table>
       </div>
     </div>
@@ -4177,6 +4178,8 @@ function actionsTotalRow(rows, accountFilter) {
 function renderLeapsPositionsTable() {
   var tbody = document.getElementById('leaps-tbody');
   if (!tbody) return;
+  var lfoot = document.getElementById('leaps-tfoot');
+  if (lfoot) lfoot.innerHTML = '';
   if (!data || !data.position_actions) {
     tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;padding:30px;color:#6b7280">No position data — run a scan first</td></tr>';
     return;
@@ -4261,6 +4264,57 @@ function renderLeapsPositionsTable() {
   }).join('');
 
   tbody.innerHTML = html;
+  if (lfoot) lfoot.innerHTML = leapsTotalRow(rows, accountFilter);
+}
+
+// Total row under the LEAPS positions table (John, 2026-12-21: "total under
+// the leaps table so I can see how am I doing", like the CSP/CC total).
+// Paid = avg_cost x contracts x 100, value = mark x contracts x 100, P&L =
+// sum of the rows' own pnl_dollar so the total equals the column. A row with
+// no mark is left out and named (unknown is not $0). LEAPS marks are the
+// position-feed value (IBKR = prior close), not a live chain price — the
+// cell says so. Follows the account filter.
+function leapsTotalRow(rows, accountFilter) {
+  var priced   = rows.filter(function(r) { return (r.mark || 0) > 0; });
+  var unpriced = rows.filter(function(r) { return !((r.mark || 0) > 0); });
+  var paid = 0, value = 0, pnl = 0, n = 0;
+  priced.forEach(function(r) {
+    paid  += (r.avg_cost || 0) * (r.contracts || 0) * 100;
+    value += (r.mark || 0) * (r.contracts || 0) * 100;
+    pnl   += r.pnl_dollar || 0;
+    n     += r.contracts || 0;
+  });
+  var money = function(v) { return (v >= 0 ? '+' : '-') + '$' + Math.abs(Math.round(v)).toLocaleString(); };
+  var td  = 'padding:8px 5px;background:#f9fafb;';
+  var nil = '<td style="' + td + '"></td>';
+  var pnlCol = pnl >= 0 ? '#166534' : '#991b1b';
+  var who = unpriced.length ? priced.length + ' of ' + rows.length + ' priced'
+                            : rows.length + ' position' + (rows.length !== 1 ? 's' : '');
+  var notes = [];
+  var srcs = [...new Set(priced.map(function(r) { return r.mark_src || ''; }))];
+  if (srcs.length === 1 && srcs[0] === 'leaps_mv') notes.push('<span style="color:#6b7280">Marks from the position feed (IBKR = prior close), not live.</span>');
+  if (unpriced.length) {
+    notes.push('<span style="color:#92400e">Left out, no price this scan: '
+      + unpriced.map(function(r) { return escHtml(r.ticker) + ' $' + r.strike; }).join(', ') + '</span>');
+  }
+  return '<tr style="border-top:2px solid #e5e7eb">'
+    + '<td class="stick" style="' + td + 'font-weight:800">Total'
+      + '<div style="font-size:10px;font-weight:400;color:#6b7280;white-space:nowrap">' + who + '</div></td>'
+    + '<td style="' + td + 'font-size:11px;color:#4b5563">' + (accountFilter === 'ALL' ? 'All' : escHtml(accountFilter)) + '</td>'
+    + nil + nil
+    + '<td style="' + td + 'text-align:center;font-weight:600">' + n + '</td>'
+    + '<td style="' + td + 'text-align:right;font-family:monospace;font-weight:600">$' + Math.round(paid).toLocaleString()
+      + '<div style="font-size:10px;font-weight:400;color:#6b7280">paid</div></td>'
+    + '<td style="' + td + 'text-align:right;font-family:monospace;font-weight:600">$' + Math.round(value).toLocaleString()
+      + '<div style="font-size:10px;font-weight:400;color:#6b7280">value now</div></td>'
+    + (priced.length
+      ? '<td style="padding:8px 5px;text-align:right;font-family:monospace;font-weight:800;color:' + pnlCol + ';background:' + pnlTileBg(pnl, false) + '">'
+        + money(pnl)
+        + '<div style="font-size:10px;font-weight:600;white-space:nowrap">' + (paid > 0 ? ((pnl >= 0 ? '+' : '') + (pnl / paid * 100).toFixed(1) + '% of cost') : '') + '</div></td>'
+      : '<td style="' + td + 'text-align:right;color:#92400e">n/a</td>')
+    + nil + nil + nil
+    + '<td style="' + td + 'font-size:11px;color:#374151;line-height:1.5">' + notes.join('<br>') + '</td>'
+    + '</tr>';
 }
 
 
