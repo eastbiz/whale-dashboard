@@ -3865,6 +3865,33 @@ function mbar(label, val, color) {
     + '</div>';
 }
 
+// A135 (John, 2026-12-22): a green / red tag beside TAKE PROFIT that says
+// whether the stock's 1-day move helps the close. CSP: up = green, down =
+// red. CC: down = green, up = red. It reads day_chg_pct only and never
+// decides whether TAKE PROFIT appears. No threshold; a move that rounds to
+// 0.0% is grey. Red here is John's own request, an exception to A113.
+// compact = the table, where the 1-day move already has its own column.
+function closeTimingTag(r, compact) {
+  if (r.action !== 'TAKE PROFIT' || (r.type !== 'CSP' && r.type !== 'CC')) return '';
+  var mv = r.day_chg_pct;
+  if (typeof mv !== 'number' || !isFinite(mv)) return '';
+  var size = Math.abs(mv).toFixed(1);
+  var flat = size === '0.0';
+  var up   = mv > 0;
+  var good = r.type === 'CSP' ? up : !up;
+  var word = flat ? 'FLAT DAY' : good ? 'GOOD TIMING' : 'POOR TIMING';
+  var bg   = flat ? '#6b7280' : good ? '#16a34a' : '#dc2626';
+  var move = flat ? 'flat' : (up ? 'up ' : 'down ') + size + '%';
+  var opt  = r.type === 'CSP' ? 'put' : 'call';
+  var tip  = r.ticker + ' ' + move + ' on the day at the last scan (' + ((data && data.scan_time) || 'time unknown') + '). '
+    + (flat ? 'The move neither helps nor hurts closing this ' + opt + '.'
+            : 'That move by itself makes this ' + opt + (good ? ' cheaper' : ' more expensive') + ' to buy back.');
+  return '<span class="close-timing" title="' + escHtml(tip) + '" style="font-size:' + (compact ? '10px' : '13px')
+    + ';font-weight:700;padding:' + (compact ? '2px 8px' : '3px 12px') + ';border-radius:' + (compact ? '4px' : '5px')
+    + ';background:' + bg + ';color:#fff;white-space:nowrap">' + word
+    + (compact ? '' : ' &middot; ' + escHtml(r.ticker + ' ' + move)) + '</span>';
+}
+
 function card(r, bg, accent) {
   var pnlColor = (r.pnl_dollar||0) >= 0 ? '#166534' : '#991b1b';
   var _markStale = r.mark_src && r.mark_src !== 'chain' && r.mark_src !== 'chain_near';
@@ -3897,7 +3924,10 @@ function card(r, bg, accent) {
     + '</div>'
     // RIGHT: action + reason
     + '<div style="padding:12px 20px;display:flex;flex-direction:column;justify-content:center;gap:8px">'
-    +   '<span style="font-size:13px;font-weight:700;padding:3px 12px;border-radius:5px;background:'+bg+';color:'+accent+';align-self:flex-start">'+r.action+'</span>'
+    +   '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">'
+    +     '<span style="font-size:13px;font-weight:700;padding:3px 12px;border-radius:5px;background:'+bg+';color:'+accent+'">'+r.action+'</span>'
+    +     closeTimingTag(r, false)
+    +   '</div>'
     +   '<span style="font-size:15px;font-weight:600;color:var(--color-text-primary);line-height:1.4">'+r.reason+'</span>'
     + '</div>'
     + '</div>';
@@ -4093,7 +4123,7 @@ function renderActionsTable() {
         + '<div style="font-size:10px;color:#6b7280;white-space:nowrap">BE $' + r.breakeven + '</div></td>'
       + '<td style="padding:6px 5px;text-align:center">' + earnHtml + '</td>'
       + '<td style="padding:6px 8px">'
-        + '<span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:4px;background:' + actionBg(r.action) + ';color:' + actionColor(r.action) + '">' + escHtml(r.action) + '</span>'
+        + '<span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:4px;background:' + actionBg(r.action) + ';color:' + actionColor(r.action) + '">' + escHtml(r.action) + '</span> ' + closeTimingTag(r, true)
         + '<div style="font-size:11px;color:#374151;margin-top:3px">' + escHtml(r.reason || '') + '</div></td>'
       + '</tr>';
   }).join('');
