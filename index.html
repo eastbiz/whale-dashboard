@@ -1188,6 +1188,27 @@ function ladderIv(r) {
     ? ' title="' + Number(r.pay_iv).toFixed(0) + '% with the earnings move in"' : '';
   return '<span' + raw + '>' + Number(v).toFixed(0) + '%</span>';
 }
+// A138 (John, 2026-12-22: "I rarely read them"): why this row has the star is
+// a tooltip on the row, not a text line under the table.
+function starTip(o, rec) {
+  return rec && o.rec_reason ? ' title="' + escHtml('\u2605 ' + o.rec_reason) + '"' : '';
+}
+// A138: open short options on the SAME contract as the card's star row, from
+// position_actions (CSP / CC rows only, never LEAPS_CALL). One line per card.
+function heldSameLine(o) {
+  var star = (o.csp_ladder || o.cc_ladder || []).filter(function(r){ return r.is_rec; })[0] || o;
+  var type = (o.mode === 'CSP' || o.mode === 'DROP_CSP') ? 'CSP' : (o.mode === 'CC' || o.mode === 'SPIKE_CC' || o.mode === 'PIO') ? 'CC' : '';
+  if (!type) return '';
+  var held = (data.position_actions || []).filter(function(p){
+    return p.type === type && p.ticker === o.ticker && Number(p.strike) === Number(star.strike) && vsbIso(p.expiry) === vsbIso(star.expiry);
+  });
+  if (!held.length) return '';
+  return '<div style="margin-top:6px;font-size:11px;color:#374151">You already have '
+    + held.map(function(p){
+        return '<b>' + p.contracts + '</b> of the &#9733; ' + (type === 'CSP' ? 'put' : 'call') + ' open'
+          + (p.premium_received ? ', sold at <b>' + vsbMoney(p.premium_received) + '</b>' : '') + ' (' + escHtml(p.account || '?') + ')';
+      }).join(' &middot; ') + '</div>';
+}
 function renderCspLadder(o) {
   var rows = o.csp_ladder || [];
   if (!rows.length) return '';
@@ -1201,7 +1222,7 @@ function renderCspLadder(o) {
     var _ev = earnVsExpiry(o.ticker, r.expiry, r.dte, null);   // A88
     var earnMark = _ev && _ev.level !== 'clear'
       ? ' <span title="' + escHtml(_ev.text) + '" style="color:' + (_ev.level === 'inside' ? '#991b1b' : '#92400e') + '">E</span>' : '';
-    return '<tr style="' + bg + '">'
+    return '<tr style="' + bg + '"' + starTip(o, rec) + '>'
       + td((rec ? '&#9733; ' : '') + r.dte + 'd', 'left', fw)
       + td(escHtml(String(r.expiry || '')) + earnMark, 'left', fw + 'color:#4b5563')
       + td('$' + r.strike, 'right', fw)
@@ -1217,7 +1238,6 @@ function renderCspLadder(o) {
     + '<table style="border-collapse:collapse;width:100%"><thead><tr>'
     + th('DTE','left') + th('Expiry','left') + th('Strike') + th('Prem') + th('$/ctr') + th('<span title="' + LADDER_IV_TIP + '">IV</span>') + th('Ann') + th('&delta;') + th('Entry')
     + '</tr></thead><tbody>' + body + '</tbody></table>'
-    + (o.rec_reason ? '<div style="font-size:11px;color:#065f46;margin-top:3px">&#9733; ' + escHtml(o.rec_reason) + '</div>' : '')
     + '</div>';
 }
 
@@ -1244,7 +1264,7 @@ function renderCcLadder(o) {
     var earnMark = _ev && _ev.level !== 'clear'
       ? ' <span title="' + escHtml(_ev.text) + '" style="color:' + (_ev.level === 'inside' ? '#991b1b' : '#92400e') + '">E</span>' : '';
     var saleOk = !o.sell_above || r.effective_sale >= o.sell_above;
-    return '<tr style="' + bg + sep + '">'
+    return '<tr style="' + bg + sep + '"' + starTip(o, rec) + '>'
       + td(newExp || rec ? (rec ? '&#9733; ' : '') + r.dte + 'd' : '', 'left', fw)
       + td(newExp ? escHtml(String(r.expiry || '')) + earnMark : '', 'left', fw + 'color:#4b5563')
       + td('$' + r.strike, 'right', fw)
@@ -1261,7 +1281,6 @@ function renderCcLadder(o) {
     + '<table style="border-collapse:collapse;width:100%"><thead><tr>'
     + th('DTE','left') + th('Expiry','left') + th('Strike') + th('OTM') + th('Prem') + th('$/ctr') + th('<span title="' + LADDER_IV_TIP + '">IV</span>') + th('Ann') + th('&delta;') + th('Sale')
     + '</tr></thead><tbody>' + body + '</tbody></table>'
-    + (o.rec_reason ? '<div style="font-size:11px;color:#065f46;margin-top:3px">&#9733; ' + escHtml(o.rec_reason) + '</div>' : '')
     + '</div>';
 }
 
@@ -2194,7 +2213,10 @@ function renderOpps() {
 
   // A91b: CSP / Post-Drop views go 2-up, and the ladder legend prints once
   // above the grid instead of on every card.
-  grid.classList.toggle('ladder2', currentFilter === 'CSP' || currentFilter === 'DROP_CSP' || currentFilter === 'CC');
+  // A138: any view that shows a table card, "All" included — at 3-up the CC
+  // table lost its delta and Sale columns off the right edge.
+  grid.classList.toggle('ladder2', currentFilter === 'CSP' || currentFilter === 'DROP_CSP' || currentFilter === 'CC'
+    || filtered.some(function(o){ return (o.csp_ladder || o.cc_ladder || []).length; }));
   var _lg = document.getElementById('csp-legend');
   if (_lg) {
     var _hasLadder = filtered.some(function(o){ return (o.csp_ladder || []).length; });
@@ -2287,7 +2309,10 @@ function renderOpps() {
     var ppd   = (o.premium && o.dte) ? (o.premium / o.dte).toFixed(2) : '&#8212;';
     // A91b: a CSP / Post-Drop card with a ladder drops the Strike/DTE/Delta/
     // Premium/$-day/Breakeven block — the ★ row carries the same numbers.
-    var _ladderCard = (o.mode === 'CSP' || o.mode === 'DROP_CSP') && (o.csp_ladder || []).length > 0;
+    // A138: a CC card with a grid drops it too, plus the IVP bar and the blue
+    // text box (John: the star row is "clearly marked in green").
+    var _ccGrid = o.mode === 'CC' && (o.cc_ladder || []).length > 0;
+    var _ladderCard = _ccGrid || ((o.mode === 'CSP' || o.mode === 'DROP_CSP') && (o.csp_ladder || []).length > 0);
 
     var reasons = [];
     if (o.warnings && o.warnings.length) reasons = reasons.concat(o.warnings);
@@ -2426,6 +2451,7 @@ function renderOpps() {
       +   '<div>'
       +     '<div class="opp-ticker">' + o.ticker
       +       '<span style="font-size:11px;font-weight:400;color:#4b5563;margin-left:6px">' + (o.price ? '$'+o.price : '') + '</span>'
+      +       openTimingTag(o)                              // A138
       +     '</div>'
       +     '<div class="opp-meta" style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:3px">'
       +       '<span class="badge ' + bc + '">' + bl + '</span>'
@@ -2474,7 +2500,7 @@ function renderOpps() {
         })() : '')
       + (o.mode === 'DROP_CSP' ? renderCspLadder(o) : '')   // A87: post-drop rows carry the same ladder
       + (o.mode === 'CC' ? renderCcLadder(o) : '')          // A96: CC strike x expiry grid
-      + (o.mode !== 'LEAPS' && o.mode !== 'CSP'
+      + (o.mode !== 'LEAPS' && o.mode !== 'CSP' && !_ccGrid
         ? '<div class="ivp-row">'
           + '<span style="font-size:10px;color:#6b7280;min-width:22px">IVP</span>'
           + '<div class="ivp-bar"><div class="ivp-fill" style="width:' + Math.min(ivp,100) + '%;background:' + ic + '"></div></div>'
@@ -2545,15 +2571,16 @@ function renderOpps() {
         })()
       + '</div>')
       + (_ladderCard
-        ? (o.position_status ? '<div style="margin-top:6px"><span class="badge b-blue">' + o.position_status + '</span></div>' : '')
+        ? (o.position_status && (!_ccGrid || o.position_status === 'Loss') ? '<div style="margin-top:6px"><span class="badge b-blue">' + o.position_status + '</span></div>' : '')
         : '<div style="margin-top:8px;display:flex;gap:5px;align-items:center;flex-wrap:wrap">'
       +   (o.mode !== 'CSP' && o.risk_level ? '<span class="badge ' + (o.risk_level==='Low'?'b-green':o.risk_level==='Medium'?'b-amber':'b-red') + '">' + o.risk_level + '</span>' : '')
       +   (o.position_status ? '<span class="badge b-blue">' + o.position_status + '</span>' : '')
       +   '<span style="font-size:10px;color:#6b7280;margin-left:auto">' + (o.expiry||'') + '</span>'
       + '</div>')
       + signalHtml
-      + (o.reasoning ? '<div class="opp-reasoning">' + o.reasoning + '</div>' : '')
+      + (o.reasoning && !_ccGrid ? '<div class="opp-reasoning">' + o.reasoning + '</div>' : '')
       + ccRoomHtml
+      + heldSameLine(o)                                     // A138
       + vsBestBlock(o)                                      // A123 (replaces A73 + A82 lines)
       + sizingHtml
       + '</div>';
@@ -3199,6 +3226,7 @@ var VSB_TIP = 'Compared with your best similar closed deal: same name and type, 
   + 'PREMIUM: dollars vs that deal (within 2% = same), and at least 2x what you paid to close it, else worse. '
   + 'BUY AT = strike - premium, SELL AT = strike + premium (within 0.5% = same). '
   + 'Best deal = no line worse and the buy / sell price better. '
+  + 'When no closed deal is like the star row, the table row nearest in days to one is compared instead, and it never gets Best deal. '
   + 'A put strike above the stock (coarse strikes, e.g. GRAB $3) is matched on days only, not on delta (A131).';
 function vsbMoney(v) {
   return '$' + Number(v).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
@@ -3228,8 +3256,9 @@ function vsBestBlock(o) {
   }
   var b = v.best || {}, n = v.now || {}, st = v.stock || {}, pr = v.premium || {}, ef = v.eff || {};
   var ppd = Number(b.ppd || 0);
-  var title = 'vs your best ' + escHtml(o.ticker) + ' ' + escHtml(v.kind) + ' like this: '
-    + vsbMd(b.open_date) + ' $' + b.strike + ' ' + vsbIso(b.expiry) + ' &middot; &delta;' + Number(b.delta).toFixed(2)
+  var notStar = v.is_star === false;   // A138: the star had no match, another row did
+  var title = '<b style="color:#111827">' + (notStar ? '' : '&#9733; ') + '$' + n.strike + ' ' + vsbIso(n.expiry) + ' (' + n.dte + 'd)</b>'
+    + ' vs your best similar ' + escHtml(v.kind) + ': $' + b.strike + ' ' + vsbIso(b.expiry) + ', opened ' + vsbMd(b.open_date) + ' &middot; &delta;' + Number(b.delta).toFixed(2)
     + ' &middot; ' + b.dte + ' d &middot; ' + (ppd >= 0 ? 'kept ' : 'lost ')
     + (Math.abs(ppd) >= 10 ? '$' + Math.round(Math.abs(ppd)).toLocaleString('en-US') : vsbMoney(Math.abs(ppd)))
     + ' per contract per day';   // rounded, not cut: GRAB $2.60 used to print "$2" 
@@ -3264,6 +3293,8 @@ function vsBestBlock(o) {
     + '</table>'
     + (v.wide ? '<div style="margin-top:4px;font-size:11px;color:#4b5563">&#8505; $' + n.strike
         + ' strike is above the stock: matched on days only, not on delta (&delta;' + Number(n.delta).toFixed(2) + ' now)</div>' : '')
+    + (notStar ? '<div style="margin-top:4px;font-size:11px;color:#4b5563">&#8505; Not the &#9733; row: you have no closed ' + escHtml(v.kind)
+        + ' near ' + v.star_dte + ' days to compare</div>' : '')
     + (v.earn_note ? '<div style="margin-top:4px;font-size:11px;color:#92400e">&#9888; ' + escHtml(v.earn_note) + '</div>' : '')
     + '</div>';
 }
@@ -3939,11 +3970,16 @@ function closeTimingTag(r, compact) {
   if (flat && compact) return '';
   var up   = mv > 0;
   var good = r.type === 'CSP' ? up : !up;
-  var bg   = flat ? '#6b7280' : good ? '#16a34a' : '#dc2626';
   var opt  = r.type === 'CSP' ? 'put' : 'call';
   var tip  = r.ticker + (flat ? ' flat' : (up ? ' up ' : ' down ') + size + '%') + ' on the day at the last scan (' + ((data && data.scan_time) || 'time unknown') + '). '
     + (flat ? 'The move neither helps nor hurts closing this ' + opt + '.'
             : 'That move by itself makes this ' + opt + (good ? ' cheaper' : ' more expensive') + ' to buy back.');
+  return thumbPill(mv, good, tip, compact);
+}
+// The pill itself, shared with openTimingTag (A138).
+function thumbPill(mv, good, tip, compact) {
+  var size = Math.abs(mv).toFixed(1), flat = size === '0.0', up = mv > 0;
+  var bg   = flat ? '#6b7280' : good ? '#16a34a' : '#dc2626';
   var px   = compact ? 13 : 17;
   var icon = flat ? '' : '<svg viewBox="0 0 24 24" width="' + px + '" height="' + px + '" fill="#fff" aria-hidden="true" style="display:block'
     + (good ? '' : ';transform:rotate(180deg)') + '"><path d="' + THUMB_PATH + '"/></svg>';
@@ -3951,6 +3987,25 @@ function closeTimingTag(r, compact) {
   return '<span class="close-timing" role="img" data-good="' + (flat ? 'flat' : good ? 'up' : 'down') + '" aria-label="' + escHtml(tip) + '" title="' + escHtml(tip)
     + '" style="display:inline-flex;align-items:center;gap:6px;vertical-align:middle;font-size:13px;font-weight:700;padding:' + (compact ? '2px 7px' : '3px 10px')
     + ';border-radius:' + (compact ? '4px' : '5px') + ';background:' + bg + ';color:#fff;white-space:nowrap">' + icon + move + '</span>';
+}
+// A138 (John, 2026-12-22): the same thumb on the CSP / CC opportunity cards.
+// OPENING is the reverse of closing: a drop makes a put richer to sell, a
+// rise makes a call richer to sell. So CSP: down = green; CC: up = green.
+// Same 1-day figure as the Price Watch panel. A signal only, never a filter.
+function openTimingTag(o) {
+  var put = o.mode === 'CSP' || o.mode === 'DROP_CSP';
+  if (!put && o.mode !== 'CC' && o.mode !== 'SPIKE_CC' && o.mode !== 'PIO') return '';
+  var pw = (data.price_watch || []).filter(function(p){ return p.ticker === o.ticker; })[0];
+  var mv = pw ? pw.chg_1d_pct : null;
+  if (typeof mv !== 'number' || !isFinite(mv)) return '';
+  var size = Math.abs(mv).toFixed(1), flat = size === '0.0', up = mv > 0;
+  var good = put ? !up : up;
+  var tip = o.ticker + (flat ? ' flat' : (up ? ' up ' : ' down ') + size + '%') + ' on the day at the last scan (' + (data.scan_time || 'time unknown') + '). '
+    + (flat ? 'The move neither helps nor hurts selling this ' : 'That move by itself makes the premium ' + (good ? 'higher' : 'lower') + ' when you sell this ')
+    + (put ? 'put.' : 'call.');
+  return ' ' + (flat ? '' : thumbPill(mv, good, tip, true))
+    + ' <span style="font-size:11px;font-weight:700;color:' + (flat ? '#4b5563' : up ? '#166534' : '#991b1b') + '">'
+    + (flat ? '' : up ? '+' : '&minus;') + size + '%</span>';
 }
 
 function card(r, bg, accent) {
