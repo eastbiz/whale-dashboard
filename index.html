@@ -1710,7 +1710,7 @@ function renderPriceWatch() {
     }
     var tgtRow = [
       p.buy_under  ? 'Buy ≤$'  + p.buy_under  : '',
-      p.sell_above ? 'Sell ≥$' + p.sell_above : ''
+      p.sell_above ? 'Sell ≥$' + p.sell_above + assignedTag(p.ticker) : ''
     ].filter(Boolean).join(' · ');
     var movRow = mChip(p.chg_1d_pct||0,'1d')+mChip(p.chg_5d_pct||0,'5d')+mChip(p.chg_30d_pct||0,'30d');
     return '<div title="'+tip+'" style="padding:10px 13px;border-right:1px solid #e5e7eb;border-bottom:1px solid #e5e7eb;background:'+sm.bg+';border-left:4px solid '+sm.border+'">'
@@ -2024,6 +2024,14 @@ function renderMarket() {
 // LEAPS) or at/above sell_above (CC, PIO, Spike CC). The same green as the
 // "🎯 At target" card badge and the Price Watch IN_ZONE tiles. Never re-derive
 // it from price here: the tier comes from compute_in_zone in the scanner.
+// A137: CC rule for recently assigned shares (scanner's assigned_cc). While
+// calls are left, sell_above everywhere on the page IS the rule's target; this
+// label says so. Null when the name has no rule. Counts are the scanner's.
+function assignedCc(t) { return ((data && data.assigned_cc) || {})[t] || null; }
+function assignedTag(t) {
+  var a = assignedCc(t);
+  return a && a.active ? ' (assigned shares, ' + a.left + ' left)' : '';
+}
 function isGreenRow(o) {
   return o.in_zone === true && o.zone_tier === 'AT';
 }
@@ -2357,6 +2365,14 @@ function renderOpps() {
           + '&#9997;&#65039; CC room: ' + roomParts.join('<span style="color:#6b7280"> | </span>')
           + '</div>';
       }
+    }
+
+    if (o.assigned_cc) {   // A137: replaces the room line — one count, not two
+      var ac = o.assigned_cc, acTo = (data.positions_feed || {}).ibkr_statement_to;
+      ccRoomHtml = '<div style="margin-top:6px;font-size:12px;font-weight:700;color:#374151">'
+        + '&#9997;&#65039; Assigned shares: ' + ac.written + ' of ' + ac.max_contracts + ' written, ' + ac.left + ' left'
+        + '<span style="font-weight:400;font-size:11px;color:#4b5563"> &middot; strike $' + ac.min_strike + ' or higher'
+        + (ac.account === 'IBKR' && acTo ? ' &middot; IBKR data to ' + escHtml(acTo) : '') + '</span></div>';
     }
 
     var strikeDisp = o.mode === 'BCS'
@@ -3385,14 +3401,14 @@ function renderHoldings() {
       // negative = below, so the sell side is negated.
       var pb = pw.pct_from_buy, ps = (pw.pct_from_sell === null || pw.pct_from_sell === undefined) ? null : -pw.pct_from_sell;
       var fmtPct = function(v, d) { return (v > 0 ? '+' : '') + Number(v).toFixed(d) + '%'; };
-      if (sa && pw.cc_status === 'IN_ZONE')          { bg = '#fee2e2'; fg = '#991b1b'; bold = true; zoneTxt = 'AT SELL &middot; ' + fmtPct(ps, 1) + ' vs ' + sa; }
-      else if (sa && pw.cc_status === 'APPROACHING') { bg = '#ffedd5'; fg = '#9a3412';              zoneTxt = 'near sell &middot; ' + fmtPct(ps, 1) + ' vs ' + sa; }
+      if (sa && pw.cc_status === 'IN_ZONE')          { bg = '#fee2e2'; fg = '#991b1b'; bold = true; zoneTxt = 'AT SELL &middot; ' + fmtPct(ps, 1) + ' vs ' + sa + assignedTag(r.t); }
+      else if (sa && pw.cc_status === 'APPROACHING') { bg = '#ffedd5'; fg = '#9a3412';              zoneTxt = 'near sell &middot; ' + fmtPct(ps, 1) + ' vs ' + sa + assignedTag(r.t); }
       else if (bu && pw.csp_status === 'IN_ZONE')    { bg = '#d1fae5'; fg = '#065f46'; bold = true; zoneTxt = 'AT BUY &middot; ' + fmtPct(pb, 1) + ' vs ' + bu; }
       else if (bu && pw.csp_status === 'APPROACHING'){ bg = '#ecfdf5'; fg = '#166534';              zoneTxt = 'near buy &middot; ' + fmtPct(pb, 1) + ' vs ' + bu; }
       else {
         var parts = [];
         parts.push(bu && pb !== null && pb !== undefined ? fmtPct(pb, 0) + ' vs buy ' + bu : 'NO BUY');
-        if (sa && ps !== null) parts.push(fmtPct(ps, 0) + ' vs sell ' + sa);
+        if (sa && ps !== null) parts.push(fmtPct(ps, 0) + ' vs sell ' + sa + assignedTag(r.t));
         zoneTxt = parts.join(' &middot; ');
       }
     }
@@ -3432,6 +3448,15 @@ function renderHoldings() {
           + ' style="font-weight:600;color:' + (rem === 0 ? '#991b1b' : '#065f46') + '">'
           + escHtml(c.account || '?') + ' ' + (rem === 0 ? '0 &#9888;' : rem) + '</span>';
       }).join('<span style="color:#6b7280"> &middot; </span>');
+      // A137: with an assigned-share rule the number is what the RULE leaves
+      // (the card's number); the share-based room is in the tooltip.
+      var acR = assignedCc(r.t);
+      if (acR && acR.known && (acct === 'ALL' || holdingsAcctKey(acR.account) === acct)) {
+        roomTxt = '<span title="' + escHtml(acR.written + ' of ' + acR.max_contracts + ' written on assigned shares. All shares: '
+            + roomRows.map(function(c){ return (c.account || '?') + ' ' + (c.remaining_contracts || 0); }).join(', ')) + '"'
+          + ' style="font-weight:600;color:' + (acR.left ? '#065f46' : '#991b1b') + '">' + escHtml(acR.account) + ' '
+          + acR.left + ' <span style="font-weight:400;color:#4b5563">assigned</span></span>';
+      }
     }
     // Called away $ tooltip: one line per call, then the share count.
     var ccaShares = r.ccList.reduce(function(s,c){ return s + (c.shares_covered || 0); }, 0);
@@ -4552,7 +4577,7 @@ function renderAssignments() {
       });
       var tgt = [];
       if (ss.buy_under !== undefined) tgt.push(ss.buy_under > 0 ? 'buy under ' + fmtTargetDash(ss.buy_under) : 'no buy');
-      if (ss.sell_above !== undefined) tgt.push(ss.sell_above > 0 ? 'sell above ' + fmtTargetDash(ss.sell_above) : 'no sell target');
+      if (ss.sell_above !== undefined) tgt.push(ss.sell_above > 0 ? 'sell above ' + fmtTargetDash(ss.sell_above) + assignedTag(t) : 'no sell target');
       sumEl.innerHTML = '<b style="font-size:13px">' + escHtml(t) + '</b>'
         + (price[t] ? ' &middot; stock ' + asgMoney(price[t]) : '')
         + (tgt.length ? ' &middot; your targets: ' + tgt.join(', ') : '')
