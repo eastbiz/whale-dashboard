@@ -1257,8 +1257,14 @@ function ladderIvText(r) {
 }
 // A138 (John, 2026-12-22: "I rarely read them"): why this row has the star is
 // a tooltip on the row, not a text line under the table. Other rows: the IV.
+// A145: the scanner's reason is plain words with no IV figure (it also goes
+// to Telegram), so the star row adds its own IV here. A reason written
+// before A145 has the figures in it and gets nothing added.
 function ladderRowTip(o, r, rec) {
-  var t = rec && o.rec_reason ? '\u2605 ' + o.rec_reason : ladderIvText(r);
+  var iv = ladderIvText(r);
+  var t = rec && o.rec_reason
+    ? '\u2605 ' + o.rec_reason + (iv && !/\bIV \d/.test(o.rec_reason) ? ' \u00b7 ' + iv : '')
+    : iv;
   return t ? ' title="' + escHtml(t) + '"' : '';
 }
 // One name for one figure (A144): the home page says "Premium … a year", the

@@ -168,7 +168,9 @@ fresh `results.json`.
 - **The card tables have no IV column (A144, 2026-12-23).** John picks
   strike and expiry on the % a year and mixed the two % columns on a quick
   look. The IV is on hover of each row (`ladderRowTip()`; the star row
-  shows the scanner's reason). Do not bring the column back. The yearly
+  shows the scanner's reason — plain words since A145 — and then its own
+  IV; a reason written before A145 has the figures in it and gets nothing
+  added). Do not bring the column back. The yearly
   column is `Prem %/yr` (`PREM_YR_TH`), the card's large figure reads
   "premium a year", the home page "Premium … a year" — one name for one
   figure. The bare word "Premium" means dollars. `$/ctr` stays.
