@@ -41,6 +41,13 @@ GitHub Pages. This repo is the VIEW; the scanner repo is the source of truth.
     the tables scroll sideways inside their box on a narrow screen.
   - Near-target chips = `price_watch` `APPROACHING` (the yellow Price Watch
     tiles); `gotoNearTarget()` opens Opportunities with At / Near on.
+- **Schwab banner (A141, 2026-12-23).** One bar above the header on every
+  tab, red or amber, text from `schwabHealth()`. `renderAll()` attaches it
+  to `.app` — a class; the page has no element with id "app", which is why
+  the banner never showed before. "The scan is old" is `scanOverdue()`: no
+  scan from the last scan day (today after 8:00 AM PT on a weekday, else
+  the weekday before) — never a plain count of hours, which is true every
+  weekend. The header badge still uses the hours rule.
 - **Opportunities** — CSP, CC, LEAPS, Convexity, Bull Call Spread, Spike CC,
   Post-Drop filters. LEAPS and Convexity have sortable table views.
 - **Positions** — current holdings. Positions-table rows are one block per

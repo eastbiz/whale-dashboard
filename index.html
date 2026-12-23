@@ -989,6 +989,39 @@ async function runScan() {
 // real UTC offset; older files only have scan_time, whose " ET" suffix was a
 // mislabel (the value was always Pacific). Returns null when unparseable so
 // callers can fail safe.
+// A141: is a scan OVERDUE? The page must hold a scan from the last scan
+// day: today, once SCAN_DUE_BY_PT_MIN has passed on a weekday; before that
+// time, on a Saturday and on a Sunday, the weekday before. Scans run every
+// weekday, market holidays included (scanner.yml cron 1-5). The rule this
+// replaces ("older than 18 h") is true on every weekday before the first
+// scan (11:47 AM to 6:32 AM PT = 18.75 h) and through each weekend.
+// Pacific time comes from the IANA zone, so the clock change moves nothing.
+var SCAN_DUE_BY_PT_MIN = 8 * 60;   // 8:00 AM PT = the 6:32 AM first scan + 88 min
+function ptClock(d) {
+  var p = {};
+  new Intl.DateTimeFormat('en-US', {timeZone: 'America/Los_Angeles', hourCycle: 'h23',
+    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'})
+    .formatToParts(d).forEach(function(x){ p[x.type] = x.value; });
+  // The Pacific calendar date as a UTC-midnight stamp: day arithmetic with
+  // no time-zone step (A64: build a date from its parts).
+  return {day: Date.UTC(+p.year, +p.month - 1, +p.day), min: (+p.hour % 24) * 60 + (+p.minute)};
+}
+function scanOverdue(scanDate) {
+  if (!scanDate) return true;                      // a time that cannot be read is not a pass
+  try {
+    var now = ptClock(new Date());
+    var due = now.day, dow = new Date(due).getUTCDay();   // 0 = Sunday
+    if (dow === 0 || dow === 6 || now.min < SCAN_DUE_BY_PT_MIN) {
+      do { due -= 86400000; dow = new Date(due).getUTCDay(); } while (dow === 0 || dow === 6);
+    }
+    return ptClock(scanDate).day < due;
+  } catch (e) {
+    // No time-zone data in this browser: 72 h is longer than the longest
+    // normal gap (Friday 11:47 AM to Monday 6:32 AM PT = 66.75 h).
+    return (Date.now() - scanDate.getTime()) / 3600000 > 72;
+  }
+}
+
 // A114 (EX-79): Schwab health for the header badge and the top banner.
 // results.json → schwab_status reports the token and the quotes apart.
 // Before it, every scan without Schwab quotes read "token expired": on
@@ -1016,14 +1049,17 @@ function schwabHealth() {
     r.badge = '🟠 No Schwab quotes at last scan — token or Schwab server, see scan log'; r.color = '#92400e';
   }
 
-  // Banner (top of page): scan older than 18 h is flagged.
+  // Banner (top of page). An old scan is flagged only when a newer one was
+  // due (A141, scanOverdue) - not overnight and not on a weekend.
   if (ss && ss.token_ok === false) {
     r.banner = '⚠️ Schwab rejected the token at the last scan'
       + (ss.token_error ? ' (' + ss.token_error + ')' : '')
       + ' — options data is stale. Renew the token on Windows (python schwab_login.py), then run a manual scan.' + when;
     r.bannerRed = true;
-  } else if (ageH > 18) {
-    r.banner = '⚠️ The last scan is ' + Math.round(ageH) + ' h old — data may be stale. Check the Actions log; if Schwab rejected the token, renew it on Windows.' + when;
+  } else if (scanOverdue(sd)) {
+    r.banner = (sd ? '⚠️ A scan is overdue — the last scan is ' + Math.round(ageH) + ' h old and the data may be stale.'
+                   : '⚠️ The time of the last scan cannot be read — the data may be stale.')
+      + ' Check the Actions log; if Schwab rejected the token, renew it on Windows.' + when;
     r.bannerRed = true;
   } else if (ss && ss.chains_ok === 0 && ss.chains_failed > 0) {
     r.banner = '⚠️ Schwab option chains failed at the last scan (' + ss.chains_failed + ' calls) — options data is stale.' + when;
@@ -1772,17 +1808,19 @@ function renderAll() {
   document.getElementById('market-error').style.display = 'none';
 
   // ── Schwab stale-data banner (A114: token and quotes apart) ──
+  // A141: the page element is class "app", it has no id. The banner looked
+  // for id "app", found nothing and was never attached to the page.
   let banner = document.getElementById('schwab-stale-banner');
   var _shb = schwabHealth();
   if (_shb.banner) {
     if (!banner) {
       banner = document.createElement('div');
       banner.id = 'schwab-stale-banner';
-      var appEl = document.getElementById('app');
+      var appEl = document.querySelector('.app');
       if (appEl) appEl.prepend(banner);
     }
     // Set every render: the banner used to keep its first text across reloads.
-    banner.style.cssText = 'position:sticky;top:0;z-index:999;text-align:center;padding:10px 16px;font-size:14px;font-weight:600;letter-spacing:0.01em;'
+    banner.style.cssText = 'position:sticky;top:0;z-index:999;text-align:center;padding:10px 16px;margin-bottom:10px;border-radius:8px;font-size:14px;font-weight:600;letter-spacing:0.01em;'
       + (_shb.bannerRed ? 'background:#b91c1c;color:#fff;' : 'background:#fef3c7;color:#92400e;border-bottom:1px solid #f59e0b;');
     banner.textContent = _shb.banner;
   } else {
