@@ -1240,20 +1240,30 @@ function renderLeapsExpiryButtons(leaps) {
 // The scanner's rec_reason says which rule decided. † marks a row under the
 // bucket's annualized floor, kept because another expiry clears it. Never
 // parse o.expiry with new Date (A64) — print it as is.
-// A121: the IV the ★ compares (score_iv; pay_iv on rows from before it).
-var LADDER_IV_TIP = 'Pay for the time: implied volatility at the fill price, less half the bid/ask spread (the cost to close early), with the earnings move taken out. Higher = better deal. The star goes to the highest; within 5% counts as equal and your 56-90 day preference decides.';
-function ladderIv(r) {
+// A144 (John, 2026-12-23): the IV column is gone from both tables. He
+// decides on the % a year ("I am not looking at IV … I often mix the IV and
+// Annual % with quick look and it delays me"), and the column did not help
+// that choice: across strikes of one expiry the IV differs by about 1 point,
+// and on a CC table the highest figure was the star row on 1 card of 68.
+// The star still compares it (score_iv; pay_iv on rows from before A121),
+// so it stays on hover of each row.
+function ladderIvText(r) {
   var v = (r.score_iv != null ? r.score_iv : r.pay_iv);
-  if (v == null) return '&#8212;';
-  var raw = (r.pay_iv != null && r.score_iv != null && Math.round(r.pay_iv) !== Math.round(r.score_iv))
-    ? ' title="' + Number(r.pay_iv).toFixed(0) + '% with the earnings move in"' : '';
-  return '<span' + raw + '>' + Number(v).toFixed(0) + '%</span>';
+  if (v == null) return '';
+  var t = 'Implied volatility ' + Number(v).toFixed(0) + '%';
+  if (r.pay_iv != null && r.score_iv != null && Math.round(r.pay_iv) !== Math.round(r.score_iv))
+    t += ' (' + Number(r.pay_iv).toFixed(0) + '% with the earnings move in)';
+  return t + ' \u2014 the figure the star compares';
 }
 // A138 (John, 2026-12-22: "I rarely read them"): why this row has the star is
-// a tooltip on the row, not a text line under the table.
-function starTip(o, rec) {
-  return rec && o.rec_reason ? ' title="' + escHtml('\u2605 ' + o.rec_reason) + '"' : '';
+// a tooltip on the row, not a text line under the table. Other rows: the IV.
+function ladderRowTip(o, r, rec) {
+  var t = rec && o.rec_reason ? '\u2605 ' + o.rec_reason : ladderIvText(r);
+  return t ? ' title="' + escHtml(t) + '"' : '';
 }
+// One name for one figure (A144): the home page says "Premium … a year", the
+// card says "premium a year", this column is its short form.
+var PREM_YR_TH = '<span title="Premium as % of the strike, per year. The same figure as Premium on the home page.">Prem %/yr</span>';
 // A138: open short options on the SAME contract as the card's star row, from
 // position_actions (CSP / CC rows only, never LEAPS_CALL). One line per card.
 function heldSameLine(o) {
@@ -1283,13 +1293,12 @@ function renderCspLadder(o) {
     var _ev = earnVsExpiry(o.ticker, r.expiry, r.dte, null);   // A88
     var earnMark = _ev && _ev.level !== 'clear'
       ? ' <span title="' + escHtml(_ev.text) + '" style="color:' + (_ev.level === 'inside' ? '#991b1b' : '#92400e') + '">E</span>' : '';
-    return '<tr style="' + bg + '"' + starTip(o, rec) + '>'
+    return '<tr style="' + bg + '"' + ladderRowTip(o, r, rec) + '>'
       + td((rec ? '&#9733; ' : '') + r.dte + 'd', 'left', fw)
       + td(escHtml(String(r.expiry || '')) + earnMark, 'left', fw + 'color:#4b5563')
       + td('$' + r.strike, 'right', fw)
       + td('$' + Number(r.premium).toFixed(2), 'right', fw)
       + td('$' + Number(r.premium_per_contract || r.premium * 100).toLocaleString(undefined, {maximumFractionDigits: 0}), 'right', fw + 'color:#065f46')
-      + td(ladderIv(r), 'right', fw)
       + td(Number(r.annualized_return).toFixed(0) + '%' + floor, 'right', fw + (r.below_floor ? 'color:#b45309' : ''))
       + td(r.delta + (r.band_note ? ' <span title="' + escHtml(r.band_note) + '" style="color:#b45309">&#9888;</span>' : ''), 'right', fw + (r.band_note ? 'color:#b45309' : ''))
       + td('$' + r.effective_entry, 'right', fw)
@@ -1297,7 +1306,7 @@ function renderCspLadder(o) {
   }).join('');
   return '<div style="margin:4px 0 6px;overflow-x:auto">'
     + '<table style="border-collapse:collapse;width:100%"><thead><tr>'
-    + th('DTE','left') + th('Expiry','left') + th('Strike') + th('Prem') + th('$/ctr') + th('<span title="' + LADDER_IV_TIP + '">IV</span>') + th('Ann') + th('&delta;') + th('Entry')
+    + th('DTE','left') + th('Expiry','left') + th('Strike') + th('Prem') + th('$/ctr') + th(PREM_YR_TH) + th('&delta;') + th('Entry')
     + '</tr></thead><tbody>' + body + '</tbody></table>'
     + '</div>';
 }
@@ -1325,14 +1334,13 @@ function renderCcLadder(o) {
     var earnMark = _ev && _ev.level !== 'clear'
       ? ' <span title="' + escHtml(_ev.text) + '" style="color:' + (_ev.level === 'inside' ? '#991b1b' : '#92400e') + '">E</span>' : '';
     var saleOk = !o.sell_above || r.effective_sale >= o.sell_above;
-    return '<tr style="' + bg + sep + '"' + starTip(o, rec) + '>'
+    return '<tr style="' + bg + sep + '"' + ladderRowTip(o, r, rec) + '>'
       + td(newExp || rec ? (rec ? '&#9733; ' : '') + r.dte + 'd' : '', 'left', fw)
       + td(newExp ? escHtml(String(r.expiry || '')) + earnMark : '', 'left', fw + 'color:#4b5563')
       + td('$' + r.strike, 'right', fw)
       + td(r.otm_pct != null ? '+' + Number(r.otm_pct).toFixed(1) + '%' : '&#8212;', 'right', fw + 'color:#4b5563')
       + td('$' + Number(r.premium).toFixed(2), 'right', fw)
       + td('$' + Number(r.premium_per_contract || r.premium * 100).toLocaleString(undefined, {maximumFractionDigits: 0}), 'right', fw + 'color:#065f46')
-      + td(ladderIv(r), 'right', fw)
       + td(Number(r.annualized_return).toFixed(0) + '%' + floor, 'right', fw + (r.below_floor ? 'color:#b45309' : ''))
       + td(r.delta + (r.band_note ? ' <span title="' + escHtml(r.band_note) + '" style="color:#b45309">&#9888;</span>' : ''), 'right', fw + (r.band_note ? 'color:#b45309' : ''))
       + td('$' + r.effective_sale, 'right', fw + (saleOk ? '' : 'color:#991b1b'))
@@ -1340,7 +1348,7 @@ function renderCcLadder(o) {
   }).join('');
   return '<div style="margin:6px 0;overflow-x:auto">'
     + '<table style="border-collapse:collapse;width:100%"><thead><tr>'
-    + th('DTE','left') + th('Expiry','left') + th('Strike') + th('OTM') + th('Prem') + th('$/ctr') + th('<span title="' + LADDER_IV_TIP + '">IV</span>') + th('Ann') + th('&delta;') + th('Sale')
+    + th('DTE','left') + th('Expiry','left') + th('Strike') + th('OTM') + th('Prem') + th('$/ctr') + th(PREM_YR_TH) + th('&delta;') + th('Sale')
     + '</tr></thead><tbody>' + body + '</tbody></table>'
     + '</div>';
 }
@@ -2500,9 +2508,9 @@ function renderOpps() {
     var _hasCcLadder = filtered.some(function(o){ return (o.cc_ladder || []).length; });   // A96
     _lg.style.display = (_hasLadder || _hasCcLadder) ? '' : 'none';
     _lg.innerHTML = (_hasCcLadder
-      ? '<b>CC table:</b> every strike in your delta band at each expiry 30-120d &middot; &#9733; = the best deal (highest IV; within 5% = equal, then your 56-90d preference; never through earnings when an earlier expiry exists)'
+      ? '<b>CC table:</b> every strike in your delta band at each expiry 30-120d &middot; &#9733; = the best deal: the best pay for its time and its distance from the stock (within 5% = equal, then your 56-90d preference; never through earnings when an earlier expiry exists)'
         + ' &middot; OTM = strike above the scan price &middot; $/ctr = premium per contract'
-        + ' &middot; IV = pay for the time, after the cost to close, earnings move taken out'
+        + ' &middot; Prem %/yr = premium as % of the strike, per year'
         + ' &middot; <span style="color:#b45309">&dagger;</span> under the bucket floor'
         + ' &middot; <span style="color:#991b1b">E</span> earnings inside the expiry, or expiry &le; ' + EARN_EXPIRY_BUFFER_DAYS + 'd before it'
         + ' &middot; <span style="color:#b45309">&#9888;</span> outside your delta band, comparison only'
@@ -2510,8 +2518,8 @@ function renderOpps() {
         + (_hasLadder ? '<br>' : '')
       : '')
       + (_hasLadder
-      ? '<b>Expiry table:</b> &#9733; = the best deal (highest IV; within 5% = equal, then your 56-90d preference) &middot; $/ctr = premium per contract'
-        + ' &middot; IV = pay for the time, after the cost to close, earnings move taken out'
+      ? '<b>Expiry table:</b> &#9733; = the best deal: the best pay for its time and its distance from the stock (within 5% = equal, then your 56-90d preference) &middot; $/ctr = premium per contract'
+        + ' &middot; Prem %/yr = premium as % of the strike, per year'
         + ' &middot; <span style="color:#b45309">&dagger;</span> under the bucket floor (kept: another expiry clears it)'
         + ' &middot; <span style="color:#991b1b">E</span> earnings inside the expiry, or expiry &le; ' + EARN_EXPIRY_BUFFER_DAYS + 'd before it'
         + ' &middot; <span style="color:#b45309">&#9888;</span> nearest strike outside your delta band, for comparison only'
@@ -2745,7 +2753,7 @@ function renderOpps() {
       +   '</div>'
       +   '<div style="text-align:right">'
       +     '<div class="opp-return" style="color:' + rc + '">' + ret + '%</div>'
-      +     '<div class="opp-meta">annualized</div>'
+      +     '<div class="opp-meta">' + (/^(CSP|DROP_CSP|CC|SPIKE_CC|PIO)$/.test(o.mode || '') ? 'premium a year' : 'annualized') + '</div>'
       +     '<div style="margin-top:2px">' + scoreDisp + '</div>'
       +   '</div>'
       + '</div>'
