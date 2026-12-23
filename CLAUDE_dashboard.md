@@ -165,6 +165,13 @@ fresh `results.json`.
 - CSP and Post-Drop views are 2-up on wide screens (`#opps-grid.ladder2`);
   other views stay 3-up. Grid columns are `minmax(0,1fr)` so a wide ladder
   table scrolls inside its card and never pushes the page sideways.
+- **The card tables have no IV column (A144, 2026-12-23).** John picks
+  strike and expiry on the % a year and mixed the two % columns on a quick
+  look. The IV is on hover of each row (`ladderRowTip()`; the star row
+  shows the scanner's reason). Do not bring the column back. The yearly
+  column is `Prem %/yr` (`PREM_YR_TH`), the card's large figure reads
+  "premium a year", the home page "Premium … a year" — one name for one
+  figure. The bare word "Premium" means dollars. `$/ctr` stays.
 - A card with a `csp_ladder` has NO Strike/DTE/Delta/Premium/$-day/
   Breakeven block (`_ladderCard`) — the ★ row carries the same numbers.
 - Ladder columns: DTE, Expiry, Strike, Prem, $/ctr, Ann, δ, Entry. The Yield
