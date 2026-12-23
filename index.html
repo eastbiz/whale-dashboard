@@ -1995,13 +1995,19 @@ function hmActRow(o) {
   if (eb) cSub.push(eb);
 
   var perCtr = hmNum(st.premium) === null ? null : Number(st.premium) * 100;
-  var premSub = '', asMain = '\u2014', asSub = '';
+  // Premium column (A143, John 2026-12-23): the % a year, not the dollars
+  // per contract - "I do not use $ per contract as decision making tool.
+  // It would be very hard to remember. But the annual premium % is useful."
+  var premMain = '\u2014', premSub = '', asMain = '\u2014', asSub = '';
   if (leaps) {
-    premSub = hmFacts(['cost per contract', o.extrinsic_pct != null ? 'time value ' + o.extrinsic_pct + '%' : '']);
+    // A long call pays no premium: its time value % leads, the cost is small.
+    var hasTv = hmNum(o.extrinsic_pct) !== null;
+    if (hasTv) premMain = Number(o.extrinsic_pct).toFixed(1) + '%';
+    premSub = hmFacts([hasTv ? 'time value' : '', perCtr !== null ? 'costs ' + hmMoney0(perCtr) + ' a contract' : '']);
     if (hmNum(o.breakeven) !== null) asMain = 'Breakeven ' + hmMoney2(o.breakeven);
     if (hmNum(o.breakeven_pct) !== null) asSub = hmPct(Number(o.breakeven_pct)) + ' vs the stock';
   } else if (put || call) {
-    premSub = hmFacts(['per contract', hmNum(st.annualized_return) !== null ? '<b style="color:#374151">' + Number(st.annualized_return).toFixed(1) + '%</b> a year' : '']);
+    if (hmNum(st.annualized_return) !== null) { premMain = Number(st.annualized_return).toFixed(1) + '%'; premSub = 'a year'; }
     var eff = put ? st.effective_entry : st.effective_sale;
     if (hmNum(eff) === null && perCtr !== null) eff = put ? Number(st.strike) - Number(st.premium) : Number(st.strike) + Number(st.premium);
     if (hmNum(eff) !== null) {
@@ -2010,6 +2016,7 @@ function hmActRow(o) {
       if (d !== null) asSub = Math.abs(d).toFixed(1) + '% ' + (d < 0 ? 'under' : 'above') + ' the stock';
     }
   } else {
+    if (perCtr !== null) premMain = hmMoney0(perCtr);
     premSub = 'per contract';
   }
 
@@ -2050,7 +2057,7 @@ function hmActRow(o) {
     + '<td><div class="hm-line"><span class="hm-v hm-n">' + hmMoney2(o.price != null ? o.price : p.price) + '</span> &nbsp;' + moveHtml + '</div><div class="hm-s hm-opt">' + hmFacts(trail) + '</div></td>'
     + '<td><span class="hm-at">&#x1F3AF; ' + escHtml(o.zone_gap_label || 'at target') + '</span><div class="hm-s">' + tgtSub + '</div></td>'
     + '<td><div class="hm-v">' + contract + '</div><div class="hm-s">' + hmFacts(cSub) + '</div></td>'
-    + '<td><div class="hm-v hm-n">' + (perCtr === null ? '\u2014' : hmMoney0(perCtr)) + '</div><div class="hm-s">' + premSub + '</div></td>'
+    + '<td><div class="hm-v hm-n">' + premMain + '</div><div class="hm-s">' + premSub + '</div></td>'
     + '<td><div class="hm-v">' + asMain + '</div><div class="hm-s">' + asSub + '</div></td>'
     + '<td>' + seventh + '</td>'
     + '<td' + (openTip ? ' title="' + escHtml(openTip) + '"' : '') + '><div class="hm-v">' + openMain + '</div><div class="hm-s">' + openSub + '</div></td>'
