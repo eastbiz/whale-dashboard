@@ -22,7 +22,9 @@ GitHub Pages. This repo is the VIEW; the scanner repo is the source of truth.
   nothing there can change another tab. Order = how often John reads it:
   **Actionable Today** (full width, one row per at-target name per
   strategy: stock + thumb, target gap, star contract, premium as % a year
-  (A143: John does not decide on dollars per contract — do not show them),
+  (A143: John does not decide on dollars per contract — not shown in the
+  Premium column; the "room for N more = $X" total in "Already open" stays,
+  his choice),
   buy-at / sell-at, the "vs your best deal" marks, what is already open),
   **Close Candidates** (every TAKE PROFIT / BIG MOVE / P&L SWING row; with
   fewer than 3, the open options nearest take-profit), **CSP positions**
