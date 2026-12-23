@@ -17,10 +17,45 @@ GitHub Pages. This repo is the VIEW; the scanner repo is the source of truth.
   fix is almost always in `whale_scanner.py`, not here.
 
 ## Key tabs / sections
+- **Market = the home page (A140, 2026-12-23, John approved a mockup
+  first).** `renderMarket()`; every class and helper is `hm`-prefixed, so
+  nothing there can change another tab. Order = how often John reads it:
+  **Actionable Today** (full width, one row per at-target name per
+  strategy: stock + thumb, target gap, star contract, premium per contract,
+  buy-at / sell-at, the "vs your best deal" marks, what is already open),
+  **Close Candidates** (every TAKE PROFIT / BIG MOVE / P&L SWING row; with
+  fewer than 3, the open options nearest take-profit), **CSP positions**
+  and **CC positions** (the same nine columns, a Total row, an in-loss
+  line), and one small card for VIX / S&P 500 / Positions. Rules:
+  - The count is `isGreenRow()` (AT only, A119) — the same predicate as
+    the "At target" filter that `gotoActionable()` turns on.
+  - The row shows the card's own facts: `hmStar()` (the `is_rec` row),
+    `openTiming()` (the card's thumb rule), `earnExpiryBadge()`,
+    `cc_capacity` / `assigned_cc`. Do not write a second rule for any of
+    them here.
+  - `position_actions` holds LEAPS_CALL rows: lists go through
+    `hmShorts()`.
+  - P&L sums live chain prices only, `isChainMark()`; the Total rows and
+    the Actions page total row (`actionsTotalRow()`) must stay equal.
+  - A sub-line may wrap between two facts (`hmFacts()`), never inside one;
+    the tables scroll sideways inside their box on a narrow screen.
+  - Near-target chips = `price_watch` `APPROACHING` (the yellow Price Watch
+    tiles); `gotoNearTarget()` opens Opportunities with At / Near on.
 - **Opportunities** — CSP, CC, LEAPS, Convexity, Bull Call Spread, Spike CC,
   Post-Drop filters. LEAPS and Convexity have sortable table views.
-- **Positions** — current holdings. `Positions | Holdings | Trade History`
+- **Positions** — current holdings. Positions-table rows are one block per
+  ticker (2026-11-05, John: LEAPS lists read as belonging to the wrong
+  stock): cells top-aligned, 2px divider between tickers, alternating row
+  shade, no divider under a cell's last LEAPS line — keep the row divider
+  STRONGER than the dividers inside the LEAPS cell.
+  `Positions | Holdings | Trade History`
   switch on the right; the account buttons on the left apply to all three.
+  **Holdings sort (2026-11-24, John):** Symbol, LEAPS $, CSP oblig. and
+  Total exposure headers sort on click (`holdSort()` / `holdSortCmp()`);
+  default Total exposure, largest first; a money column sorts largest
+  first on the first click, Symbol A to Z; ties go to Total exposure, then
+  symbol. The sort stays when the account filter changes; not saved
+  across page loads.
   **Trade History (A73, 2026-09-15):** renders `results.trade_history` —
   closed option cycles from broker fills (stock price at the opening and
   closing fill, credit, buy-back, how closed, days held, kept % of credit,
@@ -78,7 +113,7 @@ GitHub Pages. This repo is the VIEW; the scanner repo is the source of truth.
   to owned LEAPS with the SAME expiration AS EACH ROW — no same-date position
   means NO comparison ("—"), by design; do not fall back to another date.
   "All dates" (selection empty) keeps the cross-expiry compare + DTE flag
-  above. The Actionable-Today tile's LEAPS click-through clears the selection
+  above. The home page's Actionable Today LEAPS click-through clears the selection
   for the session so its count maps 1:1 onto cards (A59). Expiry formats
   differ by source (opportunities `2028-01-21`, owned positions `20280121`) —
   always compare via `expKey()`, never raw strings.
