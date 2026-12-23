@@ -24,28 +24,8 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 .tab.active{color:#111827;border-bottom-color:#111827;}
 .page{display:none;}
 .page.active{display:block;}
-.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px;}
 .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px;}
 .g2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:12px;}
-.metric{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:12px 14px;}
-.metric-lbl{font-size:10px;text-transform:uppercase;letter-spacing:0.8px;color:#6b7280;margin-bottom:4px;font-weight:600;}
-.metric-val{font-size:22px;font-weight:700;font-family:monospace;line-height:1;margin-bottom:4px;}
-.metric-sub{font-size:11px;color:#4b5563;line-height:1.5;}
-.exposure-panel{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:12px 14px;margin-bottom:12px;}
-.exposure-hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;}
-.exposure-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:#374151;}
-.exposure-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
-.exp-cell{padding:8px 10px;background:#f9fafb;border-radius:8px;}
-.exp-lbl{font-size:10px;color:#6b7280;font-weight:600;text-transform:uppercase;letter-spacing:0.6px;margin-bottom:4px;}
-.exp-val{font-size:17px;font-weight:700;font-family:monospace;color:#111827;}
-.exp-sub{font-size:11px;color:#4b5563;margin-top:2px;}
-.cap-bar-wrap{margin-top:12px;}
-.cap-bar-label{display:flex;justify-content:space-between;font-size:11px;color:#4b5563;margin-bottom:5px;}
-.cap-bar-track{height:8px;background:#e5e7eb;border-radius:4px;overflow:hidden;}
-.cap-bar-fill{height:100%;border-radius:4px;transition:width 0.4s;}
-.cap-ok{background:#22c55e;}.cap-warn{background:#f59e0b;}.cap-over{background:#ef4444;}
-.verdict{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:14px 16px;margin-bottom:16px;font-size:13px;color:#166534;line-height:1.6;}
-.verdict.warn{background:#fef3c7;border-color:#fcd34d;color:#92400e;}
 .notice{background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:14px 16px;font-size:13px;color:#1e40af;margin-bottom:16px;line-height:1.6;}
 .notice.error{background:#fee2e2;border-color:#fca5a5;color:#991b1b;}
 .filter-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px;}
@@ -109,7 +89,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
 .wide-tbl th.stick,.wide-tbl td.stick{position:sticky;left:0;z-index:2;background:#fff;box-shadow:inset -1px 0 0 #e5e7eb;}
 .wide-tbl thead th.stick{z-index:3;}
 .wide-tbl tbody tr:hover td{background:#f9fafb;}
-@media(max-width:640px){.g4{grid-template-columns:repeat(2,1fr);}.g2,.g3{grid-template-columns:1fr;}.exposure-grid{grid-template-columns:1fr 1fr;}.sizing-grid{grid-template-columns:1fr 1fr;}.pos-summary-grid{grid-template-columns:1fr;}}
+@media(max-width:640px){.g2,.g3{grid-template-columns:1fr;}.sizing-grid{grid-template-columns:1fr 1fr;}.pos-summary-grid{grid-template-columns:1fr;}}
 /* Desktop: scale the whole UI up 5% so text is comfortably readable on
    high-resolution laptops. zoom shrinks the available CSS width by the same
    factor (e.g. 1920px screen -> ~1829px), which the 1750px .app cap then
@@ -127,6 +107,106 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
    inside its card instead of widening the column. */
 @media(min-width:1100px){#opps-grid.g2.ladder2{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:640px){#opps-grid.g2{grid-template-columns:minmax(0,1fr);}}
+/* ── Home page (A140, 2026-12-23). Every class is hm- prefixed so nothing here
+   can change another tab. Order = how often John reads it: Actionable Today
+   (full width, largest type), Close Candidates + CSP / CC positions, and the
+   market figures as one small card. ── */
+.hm{display:flex;flex-direction:column;gap:12px;--hm-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}
+.hm-low{display:grid;grid-template-columns:minmax(0,0.58fr) minmax(0,1fr);gap:12px;align-items:stretch;}
+.hm-left{display:flex;flex-direction:column;gap:12px;min-width:0;}
+.hm-left #hm-close{flex:1 1 auto;}
+.hm-book{display:flex;flex-direction:column;gap:12px;min-width:0;}
+.hm-panel{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:12px 16px 11px;min-width:0;}
+.hm-panel.hm-key{border-color:#cbd5e1;box-shadow:0 1px 3px rgba(15,23,42,0.06);}
+.hm-hdr{display:flex;align-items:center;gap:12px;margin-bottom:8px;flex-wrap:wrap;}
+.hm-title{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.9px;color:#374151;}
+.hm-count{font-size:32px;font-weight:700;font-family:var(--hm-mono);line-height:1;}
+.hm-sub{font-size:12px;color:#6b7280;}
+.hm-right{margin-left:auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.hm-chip{font-size:12px;padding:4px 10px;border-radius:999px;border:1px solid #e5e7eb;color:#6b7280;background:#fff;white-space:nowrap;}
+.hm-chip.hm-on{color:#111827;font-weight:600;border-color:#cbd5e1;background:#f8fafc;cursor:pointer;}
+.hm-chip.hm-on:hover{background:#eef2f7;}
+.hm-link{font-size:12px;color:#1d4ed8;cursor:pointer;white-space:nowrap;}
+.hm-link:hover{text-decoration:underline;}
+.hm-scroll{overflow-x:auto;}
+.hm-empty{font-size:13px;color:#6b7280;padding:10px 2px;}
+.hm-pos{color:#166534;}.hm-neg{color:#991b1b;}.hm-mut{color:#6b7280;}.hm-amber{color:#92400e;}
+.hm-feed{background:#fee2e2;border:1px solid #fca5a5;color:#991b1b;border-radius:10px;padding:9px 14px;font-size:13px;line-height:1.5;}
+/* Actionable table */
+table.hm-act{width:100%;border-collapse:collapse;min-width:860px;}
+.hm-act th{font-size:10px;text-transform:uppercase;letter-spacing:0.6px;color:#6b7280;font-weight:600;text-align:left;padding:0 10px 6px;border-bottom:1px solid #e5e7eb;white-space:nowrap;}
+.hm-act td{padding:9px 10px;border-bottom:1px solid #f1f5f9;vertical-align:top;}
+.hm-act tr:last-child td{border-bottom:none;}
+.hm-act tr.hm-r{cursor:pointer;}
+.hm-act tr.hm-r:hover td{background:#f8fafc;}
+.hm-act td:first-child{border-left:3px solid transparent;padding-left:11px;white-space:nowrap;}
+.hm-tk{font-size:20px;font-weight:800;font-family:var(--hm-mono);line-height:1.1;color:#111827;}
+.hm-v{font-size:15px;font-weight:700;color:#111827;line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums;}
+.hm-v.hm-n{font-family:var(--hm-mono);}
+.hm-s{font-size:11.5px;color:#6b7280;margin-top:3px;line-height:1.35;}
+.hm-mv{font-size:13px;font-weight:700;}
+.hm-line,.hm-nw{white-space:nowrap;}
+.hm-mode{display:inline-block;font-size:10px;font-weight:700;letter-spacing:0.4px;padding:2px 7px;border-radius:4px;vertical-align:3px;margin-left:8px;}
+.hm-m-cc{background:#ede9fe;color:#4c1d95;}.hm-m-csp{background:#dbeafe;color:#1e40af;}.hm-m-leaps{background:#e0e7ff;color:#3730a3;}.hm-m-other{background:#f3f4f6;color:#374151;}
+.hm-at{display:inline-block;white-space:nowrap;font-size:12px;font-weight:700;padding:2px 8px;border-radius:5px;background:#dcfce7;color:#166534;}
+.hm-vb{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:4px;margin-right:4px;}
+.hm-vb.hm-better{background:#dcfce7;color:#166534;}.hm-vb.hm-worse{background:#ffedd5;color:#9a3412;}.hm-vb.hm-same{background:#f3f4f6;color:#4b5563;}
+.hm-best{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:4px;background:#166534;color:#fff;}
+.hm-near{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px dashed #e5e7eb;}
+.hm-near-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:#6b7280;margin-right:4px;}
+.hm-nchip{font-size:11.5px;padding:3px 9px;border-radius:5px;background:#fef9c3;color:#713f12;white-space:nowrap;cursor:pointer;}
+.hm-nchip:hover{background:#fef08a;}
+.hm-nchip b{font-family:var(--hm-mono);}
+/* Close candidates */
+.hm-cl{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;padding:10px 0 9px 11px;border-bottom:1px solid #f1f5f9;border-left:3px solid transparent;cursor:pointer;}
+.hm-cl:last-of-type{border-bottom:none;}
+.hm-cl:hover{background:#f8fafc;}
+.hm-cl-main{font-size:13px;color:#374151;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.hm-cl-main .hm-tk{font-size:17px;margin-right:6px;}
+.hm-cl-pnl{text-align:right;font-family:var(--hm-mono);font-weight:700;font-size:15px;white-space:nowrap;}
+.hm-cl-pnl small{display:block;font-size:11px;margin-top:3px;}
+.hm-cl-why{grid-column:1 / -1;font-size:12px;color:#374151;margin-top:6px;line-height:1.45;display:flex;gap:8px;align-items:flex-start;}
+.hm-cl-why .hm-txt{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+.hm-many .hm-cl-why .hm-txt{-webkit-line-clamp:1;}
+.hm-many .hm-cl{padding-top:8px;padding-bottom:7px;}
+.hm-ab{flex:none;font-size:10px;font-weight:700;padding:2px 7px;border-radius:4px;white-space:nowrap;letter-spacing:0.2px;}
+.hm-ab.hm-tp{background:#fef3c7;color:#92400e;}.hm-ab.hm-bm{background:#fee2e2;color:#991b1b;}.hm-ab.hm-sw{background:#dbeafe;color:#1e40af;}
+.hm-ru-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:#6b7280;margin:10px 0 4px;padding-top:10px;border-top:1px dashed #e5e7eb;}
+.hm-ru{display:grid;grid-template-columns:minmax(0,1fr) 90px 84px 62px;align-items:center;column-gap:10px;font-size:12px;color:#4b5563;padding:3px 0;cursor:pointer;}
+.hm-ru:hover{background:#f8fafc;}
+.hm-ru>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.hm-ru b{color:#111827;}
+.hm-ru .hm-bar{height:6px;background:#e5e7eb;border-radius:3px;overflow:hidden;}
+.hm-ru .hm-bar i{display:block;height:100%;background:#86efac;border-radius:3px;}
+.hm-ru .hm-pc{font-family:var(--hm-mono);font-size:11.5px;white-space:nowrap;}
+.hm-ru .hm-dl{font-family:var(--hm-mono);font-size:11.5px;text-align:right;white-space:nowrap;}
+/* CSP / CC position tables: one layout for both */
+table.hm-bk{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed;min-width:700px;}
+.hm-bk th{font-size:10px;text-transform:uppercase;letter-spacing:0.4px;color:#6b7280;font-weight:600;text-align:right;padding:0 6px 5px;border-bottom:1px solid #e5e7eb;vertical-align:bottom;line-height:1.25;}
+.hm-bk th:first-child,.hm-bk td:first-child{text-align:left;padding-left:2px;}
+.hm-bk td{padding:4px 6px;border-bottom:1px solid #f3f4f6;text-align:right;font-family:var(--hm-mono);white-space:nowrap;color:#374151;}
+.hm-bk td:first-child{font-family:inherit;font-weight:700;color:#111827;font-size:13px;overflow:hidden;text-overflow:ellipsis;}
+.hm-bk tr.hm-tot td{border-top:2px solid #e5e7eb;border-bottom:none;font-weight:700;color:#111827;padding-top:7px;}
+.hm-bk tr.hm-oth td{color:#6b7280;}
+.hm-bk tr.hm-oth td:first-child{font-weight:500;color:#6b7280;}
+.hm-bk small{font-size:11px;font-weight:600;margin-left:5px;}
+.hm-dim{color:#9ca3af;font-size:11px;}
+.hm-share{display:inline-block;width:38px;height:5px;background:#e5e7eb;border-radius:3px;overflow:hidden;vertical-align:middle;margin-right:6px;}
+.hm-share i{display:block;height:100%;background:#94a3b8;border-radius:3px;}
+.hm-foot{font-size:11.5px;color:#4b5563;margin-top:8px;line-height:1.5;}
+.hm-cap{display:flex;align-items:center;justify-content:flex-end;gap:4px 8px;flex-wrap:wrap;font-size:11.5px;color:#4b5563;}
+.hm-cap>span{white-space:nowrap;}
+.hm-cap-track{width:120px;height:7px;background:#e5e7eb;border-radius:4px;overflow:hidden;}
+.hm-cap-fill{display:block;height:100%;border-radius:4px;}
+/* Market card: the figures John rarely reads, small, bottom-left */
+.hm-mk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;}
+.hm-mk .hm-k{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;color:#6b7280;}
+.hm-mk b{display:block;font-family:var(--hm-mono);font-size:15px;color:#111827;margin-top:2px;}
+.hm-mk span{display:block;font-size:11px;color:#6b7280;margin-top:1px;}
+.hm-mk-verdict{font-size:11px;color:#6b7280;margin-top:8px;padding-top:7px;border-top:1px solid #f3f4f6;line-height:1.4;}
+@media(max-width:1500px){.hm-opt{display:none;}.hm-act td{padding-left:8px;padding-right:8px;}.hm-mode{margin-left:6px;}.hm-bk .hm-share{display:none;}.hm-bk th{letter-spacing:0;padding-left:4px;padding-right:4px;}.hm-bk td{padding-left:4px;padding-right:4px;}.hm-ru{grid-template-columns:minmax(0,1fr) 84px 62px;}.hm-ru .hm-bar{display:none;}}
+@media(max-width:1300px){.hm-act td,.hm-act th{padding-left:5px;padding-right:5px;}.hm-act td:first-child{padding-left:8px;}.hm-tk{font-size:18px;}}
+@media(max-width:1250px){.hm-low{grid-template-columns:minmax(0,1fr);}}
 </style>
 </head>
 <body>
@@ -172,84 +252,23 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;backgrou
   <div class="page active" id="page-market">
     <div id="market-loading" class="spinner">Loading latest scan results...</div>
     <div id="market-content" style="display:none">
-      <div class="g4">
-        <div class="metric"><div class="metric-lbl">VIX</div><div class="metric-val" id="vix-val">&#8212;</div><div class="metric-sub" id="vix-sub">&#8212;</div></div>
-        <div class="metric"><div class="metric-lbl">S&amp;P 500</div><div class="metric-val" id="spy-val" style="color:#1e40af">&#8212;</div><div class="metric-sub" id="spy-sub">&#8212;</div></div>
-        <!-- A119: counts only GREEN rows — AT John's own target (zone_tier "AT"),
-             per mode. Same predicate (isGreenRow) as the 🟢 At target filter
-             that the click-through turns on — keep them identical (EX-27). -->
-        <div class="metric" id="opp-tile" onclick="gotoActionable()" style="cursor:pointer"
-             title="Names AT your own target only (green): at or below Buy Below for CSP / LEAPS, at or above Sell Above for CC / Spike CC. Near-target (yellow) names are not counted. One name = one count per strategy, even when it has many band/expiry rows. Click to see the cards.">
-          <div class="metric-lbl">Actionable Today</div><div class="metric-val" id="opp-count">0</div><div class="metric-sub" id="opp-sub">from last scan</div></div>
-        <div class="metric"><div class="metric-lbl">Positions</div><div class="metric-val" id="port-val" style="font-size:18px">&#8212;</div><div class="metric-sub">holdings tracked</div></div>
-      </div>
-
-      <!-- EXPOSURE PANEL — spec sections 4 and 7 -->
-      <div class="exposure-panel" id="exposure-panel" style="display:none">
-        <div class="exposure-hdr">
-          <span class="exposure-title">Portfolio Exposure &amp; Capacity</span>
-          <span id="exp-limit-badge" class="badge b-green"></span>
-        </div>
-        <div class="exposure-grid">
-          <div class="exp-cell">
-            <div class="exp-lbl">CSP Obligation (total)</div>
-            <div class="exp-val" id="exp-cso">&#8212;</div>
-            <div class="exp-sub" id="exp-cso-pct">Cash secured puts open</div>
+      <!-- A140 home page. Filled by renderMarket(); see the comment above it.
+           hm-act counts only GREEN rows (isGreenRow, A119) - the same
+           predicate as the "At target" filter its click-through turns on. -->
+      <div class="hm">
+        <div id="hm-feed" class="hm-feed" style="display:none"></div>
+        <div class="hm-panel hm-key" id="hm-act"></div>
+        <div class="hm-low">
+          <div class="hm-left">
+            <div class="hm-panel hm-key" id="hm-close"></div>
+            <div class="hm-panel" id="hm-mkt"></div>
           </div>
-          <div class="exp-cell">
-            <div class="exp-lbl">Remaining CSP Capacity</div>
-            <div class="exp-val" id="exp-room" style="color:#166534">&#8212;</div>
-            <div class="exp-sub" id="exp-room-sub">Available for new CSPs</div>
+          <div class="hm-book">
+            <div class="hm-panel" id="hm-csp"></div>
+            <div class="hm-panel" id="hm-cc"></div>
           </div>
-          <div class="exp-cell">
-            <div class="exp-lbl">Close Candidates</div>
-            <div class="exp-val" id="exp-close" style="cursor:pointer" onclick="gotoActions()">&#8212;</div>
-            <div class="exp-sub" id="exp-close-sub">Positions ready to close</div>
-          </div>
-        </div>
-        <div class="cap-bar-wrap">
-          <div class="cap-bar-label">
-            <span>CSP utilization</span>
-            <span id="cap-bar-lbl-r">0% of 25% limit</span>
-          </div>
-          <div class="cap-bar-track">
-            <div class="cap-bar-fill cap-ok" id="cap-bar-fill" style="width:0%"></div>
-          </div>
-        </div>
-        <div style="border-top:1px solid #e5e7eb;margin-top:14px;padding-top:12px;">
-          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:#374151;margin-bottom:10px;">Top CSP Positions</div>
-          <div id="exp-top-csp"></div>
-        </div>
-        <div style="border-top:1px solid #e5e7eb;margin-top:14px;padding-top:12px;">
-          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.8px;color:#374151;margin-bottom:10px;">CC Exposure</div>
-          <div class="exposure-grid">
-            <div class="exp-cell">
-              <div class="exp-lbl">CC Notional (total)</div>
-              <div class="exp-val" id="exp-cc-nva">&#8212;</div>
-              <div class="exp-sub" id="exp-cc-sub">Value if all calls assigned</div>
-            </div>
-            <div class="exp-cell">
-              <div class="exp-lbl">Shares covered</div>
-              <div class="exp-val" id="exp-cc-shares">&#8212;</div>
-              <div class="exp-sub">Across all positions</div>
-            </div>
-            <div class="exp-cell">
-              <div class="exp-lbl">Max shares called away</div>
-              <div class="exp-val" id="exp-cc-away">&#8212;</div>
-              <div class="exp-sub">If all CCs assigned</div>
-            </div>
-          </div>
-          <div id="exp-cc-tickers" style="margin-top:8px;font-size:11px;color:#4b5563;line-height:2;"></div>
-        </div>
-        <div style="border-top:1px solid #e5e7eb;margin-top:12px;padding-top:10px;display:flex;gap:20px;flex-wrap:wrap;">
-          <div><span style="color:#6b7280;font-size:10px;text-transform:uppercase;letter-spacing:0.6px;display:block;margin-bottom:2px;">Max assignment exposure</span><span id="exp-risk-assign" style="font-family:monospace;font-size:14px;font-weight:600;">&#8212;</span></div>
-          <div title="Credit received minus the cost to close at the live option price, open CSPs only. Only puts with a live chain price are counted; a put without one is listed as 'not priced' and left out, never guessed. % = P&amp;L ÷ credit of the counted puts: +26% means you have kept 26% of the credit so far; −24% means closing them all now costs 24% more than you received."><span style="color:#6b7280;font-size:10px;text-transform:uppercase;letter-spacing:0.6px;display:block;margin-bottom:2px;">Open CSP P&amp;L</span><span id="exp-risk-pnl" style="font-family:monospace;font-size:14px;font-weight:600;">&#8212;</span><span id="exp-risk-pnl-sub" style="display:block;font-size:11px;color:#4b5563;margin-top:2px;"></span></div>
-          <div><span style="color:#6b7280;font-size:10px;text-transform:uppercase;letter-spacing:0.6px;display:block;margin-bottom:2px;">Open CSPs</span><span id="exp-risk-csp-count" style="font-family:monospace;font-size:14px;font-weight:600;">&#8212;</span></div>
-          <div><span style="color:#6b7280;font-size:10px;text-transform:uppercase;letter-spacing:0.6px;display:block;margin-bottom:2px;">Open CCs</span><span id="exp-risk-cc-count" style="font-family:monospace;font-size:14px;font-weight:600;">&#8212;</span></div>
         </div>
       </div>
-
-      <div id="verdict-box" class="verdict"></div>
     </div>
     <div id="market-error" style="display:none" class="notice error"></div>
   </div>
@@ -728,22 +747,28 @@ function fmtPnlK(v) {
   return s + '$' + Math.round(a);
 }
 
-// Open CSP P&L for the exposure panel's risk summary (John, 2026-11-13).
-// One net figure hides the losers (on 2026-11-11 the book read +26% while
-// FIX $1,260 sat at −108%), so the sub-line names how many puts are in a
-// loss, their sum, and the worst one. Only LIVE chain marks count
-// ("chain" / "chain_near" — the same rule as the Top CSP table); any other
-// mark is stale-prone and is shown as "not priced", never summed. A111
-// (scanner) narrowed "chain_near" to the same expiry: before it, a
+// "Live option price": the held contract's own chain quote (A111). Any other
+// mark can be a day old. One predicate for every P&L sum on the page.
+function isChainMark(r) { return !!r && (r.mark_src === 'chain' || r.mark_src === 'chain_near'); }
+
+// Open CSP / CC P&L summary (John, 2026-11-13; calls added with the A140 home
+// page). One net figure hides the losers (on 2026-11-11 the book read +26%
+// while FIX $1,260 sat at −108%), so the line names how many are in a loss,
+// their sum, and the worst one. Only LIVE chain marks count (isChainMark);
+// any other mark is stale-prone and is shown as "not priced", never summed.
+// A111 (scanner) narrowed "chain_near" to the same expiry: before it, a
 // long-dated put priced both MU $560 puts at $99.15 (−$13.6K of fake loss).
 // Uses profit_pct_raw (uncapped), like every P&L text since 2026-11-05.
-function openCspPnl(posActs) {
-  var rows = (posActs || []).filter(function(r){ return r && r.type === 'CSP'; });
+// type = 'CSP' or 'CC'. pnl / credit equal the home page's Total row and the
+// Actions page total row for that type (A117).
+function openOptPnl(posActs, type) {
+  var word = type === 'CSP' ? 'put' : 'call';
+  var rows = (posActs || []).filter(function(r){ return r && r.type === type; });
   if (!rows.length) {
-    return { valueHtml: '&#8212;', subHtml: '<span style="color:#6b7280">No open CSPs</span>',
+    return { subHtml: '<span style="color:#6b7280">No open ' + (type === 'CSP' ? 'CSPs' : 'CCs') + '</span>',
              pnl: null, pct: null, nLoss: 0, nUnpriced: 0 };
   }
-  var priced = rows.filter(function(r){ return r.mark_src === 'chain' || r.mark_src === 'chain_near'; });
+  var priced = rows.filter(isChainMark);
   var nUnpriced = rows.length - priced.length;
   var credit = 0, pnl = 0, lossSum = 0, losers = [];
   priced.forEach(function(r){
@@ -756,15 +781,9 @@ function openCspPnl(posActs) {
       + nUnpriced + ' not priced</span>'
     : '';
   if (!priced.length || credit <= 0) {
-    return { valueHtml: '<span style="color:#92400e">n/a</span>',
-             subHtml: unpricedTxt || '<span style="color:#6b7280">no live prices</span>',
+    return { subHtml: unpricedTxt || '<span style="color:#6b7280">no live prices</span>',
              pnl: null, pct: null, nLoss: 0, nUnpriced: nUnpriced };
   }
-  var pct = pnl / credit * 100;
-  var col = pnl >= 0 ? '#166534' : '#991b1b';
-  var pctTxt = (pct < 0 ? '−' : '+') + Math.abs(pct).toFixed(0) + '%';
-  var valueHtml = '<span style="color:' + col + '">' + fmtPnlK(pnl) + '</span>'
-    + ' <span style="font-size:12px;color:' + col + '">' + pctTxt + ' of credit</span>';
   var parts = [];
   if (losers.length) {
     losers.sort(function(a,b){ return (a.profit_pct_raw != null ? a.profit_pct_raw : a.profit_pct || 0)
@@ -772,7 +791,7 @@ function openCspPnl(posActs) {
     var w  = losers[0];
     var wp = (w.profit_pct_raw != null ? w.profit_pct_raw : w.profit_pct) || 0;
     var wk = Number(w.strike || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
-    parts.push('<span style="color:#991b1b">' + losers.length + ' in loss ' + fmtPnlK(lossSum) + '</span>');
+    parts.push('<span style="color:#991b1b">' + losers.length + ' ' + word + (losers.length !== 1 ? 's' : '') + ' in loss ' + fmtPnlK(lossSum) + '</span>');
     parts.push('worst <b>' + escHtml(w.ticker) + ' $' + wk + '</b> '
       + '<span style="color:#991b1b">' + (wp < 0 ? '−' : '+') + Math.abs(wp).toFixed(0) + '%</span>'
       + ' (' + fmtPnlK(w.pnl_dollar || 0) + ')');
@@ -780,8 +799,8 @@ function openCspPnl(posActs) {
     parts.push('<span style="color:#166534">none in loss</span>');
   }
   if (unpricedTxt) parts.push(unpricedTxt);
-  return { valueHtml: valueHtml, subHtml: parts.join(' · '),
-           pnl: pnl, pct: pct, credit: credit, nLoss: losers.length, lossSum: lossSum,
+  return { subHtml: parts.join(' · '),
+           pnl: pnl, pct: pnl / credit * 100, credit: credit, nLoss: losers.length, lossSum: lossSum,
            worst: losers[0] || null, nUnpriced: nUnpriced };
 }
 
@@ -794,7 +813,7 @@ function vsDay(d) {
   return ' vs ' + mo + ' ' + (+p[2]);
 }
 
-// Jump from the exposure panel's Close Candidates tile to the Actions tab.
+// Jump from the home page's Close Candidates box to the Actions tab.
 function gotoActions() {
   var btns = document.querySelectorAll('.tab');
   for (var i = 0; i < btns.length; i++) {
@@ -1777,256 +1796,463 @@ function renderAll() {
   try { renderAssignmentsPage(); } catch(e) { console.error('renderAssignmentsPage:', e); }
 }
 
-function renderMarket() {
-  const m = data.market || {};
-  const vix = m.vix || 0;
-  const vixEl = document.getElementById('vix-val');
-  vixEl.textContent = vix.toFixed(2);
-  vixEl.style.color = vix > 30 ? '#166534' : vix > 20 ? '#92400e' : '#6b7280';
-  document.getElementById('vix-sub').textContent =
-    vix > 30 ? 'Elevated — great for premium selling' :
-    vix > 20 ? 'Moderate — selective opportunities' : 'Low — premiums compressed';
-
-  document.getElementById('spy-val').textContent = '$' + (m.spy || 0).toLocaleString();
-  document.getElementById('spy-sub').textContent = m.spy_above
-    ? 'Above 200MA — normal environment'
-    : 'Below 200MA ($' + (m.spy_ma200||0).toFixed(0) + ') — reduce risk';
-
-  // A55: the tile counts only rows at John's own targets. The old headline
-  // ("73 · 18 execution ready") was noise: 61 rows were out-of-zone LEAPS.
-  // A119 (John, 2026-12-04: "show just items which are in GREEN"): AT only —
-  // isGreenRow(), the predicate the 🟢 At target filter uses in renderOpps()
-  // and that gotoActionable() turns on. NEAR (yellow) and EXEMPT (Convexity,
-  // cc_only spike CC under its sell_above) no longer count. Keep the tile and
-  // the filter identical, or the tile promises cards the filter hides (EX-27).
-  const allOpps = data.review_candidates || data.dashboard_opportunities || data.opportunities || [];
-  const inZone = allOpps.filter(isGreenRow);
-  // Count NAMES per strategy, not rows (John, 2026-09-16). A61 made LEAPS one
-  // row per band per expiry, so 3 in-zone names read as "34 LEAPS" and the
-  // headline hit 40+ — row fan-out is presentation detail, not opportunities.
-  // A ticker actionable in two strategies still counts once per strategy
-  // (two different decisions). The headline is the sum of the lines below.
-  const oppByMode = {};
-  const seenModeTicker = {};
-  inZone.forEach(function(o){
-    var m = o.mode === 'PIO' ? 'CC' : o.mode;  // PIO rows render under the CC filter
-    var k = m + '|' + o.ticker;
-    if (seenModeTicker[k]) return;
-    seenModeTicker[k] = 1;
-    oppByMode[m] = (oppByMode[m] || 0) + 1;
-  });
-  const oppTotal = Object.keys(oppByMode).reduce(function(a,m){ return a + oppByMode[m]; }, 0);
-  const oppEl = document.getElementById('opp-count');
-  oppEl.textContent = oppTotal;
-  oppEl.style.color = oppTotal > 0 ? '#166534' : '#6b7280';
-  // The four everyday modes always show — a zero line ("0 Cash-Secured Puts") is
-  // information, not clutter. Rare modes appear only when they actually hit.
-  // Each nonzero line links to ITS mode filter with At/Near on (A59). Counts
-  // are NAMES, so "3 LEAPS" can open more than 3 rows/cards — one per band and
-  // expiry for those same 3 names, never a 4th name.
-  var oppLines = [
-    ['CC',       oppByMode.CC || 0,       'Covered Calls'],
-    ['CSP',      oppByMode.CSP || 0,      'Cash-Secured Puts'],
-    ['LEAPS',    oppByMode.LEAPS || 0,    'LEAPS'],
-    ['SPIKE_CC', oppByMode.SPIKE_CC || 0, 'Spike CC'],
-  ];
-  var rareNames = {CONVEXITY: 'Convexity', BCS: 'Bull Call Spread', DROP_CSP: 'Post-Drop CSP'};
-  Object.keys(rareNames).forEach(function(m){
-    if (oppByMode[m]) oppLines.push([m, oppByMode[m], rareNames[m]]);
-  });
-  document.getElementById('opp-sub').innerHTML =
-    oppLines.map(function(l){
-      if (!l[1]) return '<div style="color:#6b7280;padding:5px 0">' + l[1] + ' ' + l[2] + '</div>';
-      return '<div onclick="event.stopPropagation();gotoActionable(\'' + l[0] + '\')"'
-        + ' title="Show only these cards"'
-        // A93b: padded tap target — the bare ~20px lines touched each other and a
-        // finger aimed at "3 Covered Calls" could open the CSP line below it.
-        + ' style="color:#374151;font-weight:600;cursor:pointer;padding:5px 0;border-bottom:1px solid #f3f4f6">' + l[1] + ' ' + l[2] + ' &rsaquo;</div>';
-    }).join('') +
-    '<div style="color:#6b7280;margin-top:4px">of ' + [...new Set(allOpps.map(function(o){ return o.ticker; }))].length + ' names scanned &middot; click to view</div>';
-
-  const pos = data.positions || [];
-  const owned = pos.filter(function(p){ return p.status === 'Owned'; }).length;
-  document.getElementById('port-val').textContent = owned + ' owned';
-
-  const vb = document.getElementById('verdict-box');
-  vb.textContent = m.verdict || '';
-  vb.className = 'verdict' + (m.spy_above ? '' : ' warn');
-
-
-  // Exposure panel — always visible. Uses live data if available, shows
-  // placeholder values until new whale_scanner.py has run and written
-  // the "exposure" key into results.json.
-  document.getElementById('exposure-panel').style.display = 'block';
-  const exp     = data.exposure || {};
-  const hasExp  = !!data.exposure;
-
-  // Portfolio size: try to derive from positions data as fallback
-  const portSize = exp.portfolio_size || 0;
-  const maxPct   = exp.max_csp_allocation_pct || 25;
-  const maxCso   = exp.max_csp_allocation_usd || (portSize * maxPct / 100) || 0;
-  const cso      = exp.total_csp_obligation    || 0;
-  const room     = exp.remaining_csp_capacity  || (maxCso > 0 ? Math.max(0, maxCso - cso) : 0);
-  const pct      = exp.csp_allocation_pct      || (maxCso > 0 ? +(cso / maxCso * maxPct).toFixed(1) : 0);
-  const nPuts    = (exp.csp_positions    || []).length;
-
-  // Close candidates — the actions that mean "you can take this off today".
-  const CLOSE_ACTIONS = ['TAKE PROFIT','BIG MOVE','P&L SWING'];
-  const posActs  = data.position_actions || [];
-  const closable = posActs.filter(function(r){ return CLOSE_ACTIONS.indexOf(r.action) >= 0; })
-                          .sort(function(a,b){ return (b.profit_pct||0)-(a.profit_pct||0); });
-
-  if (!hasExp) {
-    // Scanner not yet updated — show panel with notice
-    document.getElementById('exp-cso').textContent      = 'Pending';
-    document.getElementById('exp-cso-pct').textContent  = 'Deploy new scanner to enable';
-    document.getElementById('exp-room').textContent     = 'Pending';
-    document.getElementById('exp-room-sub').textContent = 'Max ' + maxPct + '% limit configured';
-    document.getElementById('exp-close').textContent     = 'Pending';
-    document.getElementById('exp-close-sub').textContent = 'Available after next scan';
-    document.getElementById('cap-bar-lbl-r').textContent = '— awaiting scanner update';
-    document.getElementById('exp-limit-badge').textContent = 'Awaiting data';
-    document.getElementById('exp-limit-badge').className   = 'badge b-gray';
-  } else {
-    document.getElementById('exp-cso').textContent      = fmtK(cso);
-    var csoChg = dayChg(exp.csp_obligation_change_pct, true);
-    document.getElementById('exp-cso-pct').innerHTML   =
-      pct.toFixed(1) + '% of portfolio (' + nPuts + ' open puts)'
-      + (csoChg ? '<br>' + csoChg + '<span style="color:#6b7280">'
-                  + escHtml(vsDay(exp.prev_day_date)) + '</span>' : '');
-    document.getElementById('exp-room').textContent     = fmtK(room);
-    document.getElementById('exp-room-sub').textContent = 'Max ' + maxPct + '% = ' + fmtK(maxCso);
-    // Close candidates. When nothing is closeable the tile would read a bare
-    // "0", so it falls back to the open short closest to its take-profit
-    // level — always something decision-relevant, never a dead tile.
-    var closeEl    = document.getElementById('exp-close');
-    var closeSubEl = document.getElementById('exp-close-sub');
-    if (closable.length) {
-      closeEl.textContent  = String(closable.length);
-      closeEl.style.color  = '#92400e';
-      closeSubEl.innerHTML = closable.slice(0,2).map(function(r){
-        return escHtml(r.ticker) + ' $' + r.strike + (r.type === 'CSP' ? 'P' : 'C')
-             + ' ' + Math.round(r.profit_pct||0) + '%';
-      }).join(' · ') + (closable.length > 2 ? ' +' + (closable.length-2) + ' more' : '');
-    } else {
-      closeEl.textContent = '0';
-      closeEl.style.color = '';
-      // Nearest to target — credible marks only, so a stale price can't
-      // advertise a close that isn't real.
-      var next = posActs.filter(function(r){
-        return r.mark_src === 'chain' || r.mark_src === 'chain_near';
-      }).sort(function(a,b){ return (b.profit_pct||0)-(a.profit_pct||0); })[0];
-      if (next) {
-        // Mirrors whale_scanner.py: 80% for Opportunistic/speculative, else 90%.
-        // The scanner exports the exact value; the tier fallback keeps this
-        // correct against a results.json written before that field existed.
-        var tgt = next.take_profit_threshold || (next.tier === 'Opportunistic' ? 80 : 90);
-        closeSubEl.innerHTML = 'Next: ' + escHtml(next.ticker) + ' $' + next.strike
-          + (next.type === 'CSP' ? 'P' : 'C') + ' ' + Math.round(next.profit_pct||0)
-          + '% <span style="color:#6b7280">(target ' + Math.round(tgt) + '%)</span>';
-      } else {
-        closeSubEl.textContent = posActs.length ? 'Nothing near target' : 'No open positions';
-      }
-    }
-
-    const util = Math.min(100, maxCso > 0 ? (cso / maxCso) * 100 : 0);
-    const fill = document.getElementById('cap-bar-fill');
-    fill.style.width = util.toFixed(1) + '%';
-    fill.className = 'cap-bar-fill ' + (util >= 90 ? 'cap-over' : util >= 70 ? 'cap-warn' : 'cap-ok');
-    document.getElementById('cap-bar-lbl-r').textContent = pct.toFixed(1) + '% of ' + maxPct + '% limit';
-
-    const badge = document.getElementById('exp-limit-badge');
-    if (pct >= maxPct)           { badge.textContent = 'At limit';    badge.className = 'badge b-red'; }
-    else if (pct >= maxPct*0.80) { badge.textContent = 'Near limit';  badge.className = 'badge b-amber'; }
-    else                         { badge.textContent = 'Within limit';badge.className = 'badge b-green'; }
-
-    // CC Exposure — spec §4
-    const ccNva      = exp.total_cc_notional || 0;
-    const ccShared   = exp.cc_shares_covered || {};
-    const ccShares   = Object.values(ccShared).reduce(function(a,b){return a+b;}, 0);
-    const ccAway     = exp.max_shares_called_away || ccShares;
-    const ccCovPct   = exp.cc_coverage_pct || {};
-    const ccPosCount = (exp.cc_positions || []).length;
-    const cspCount   = (exp.csp_positions || []).length;
-
-    document.getElementById('exp-cc-nva').textContent    = fmtK(ccNva);
-    document.getElementById('exp-cc-sub').textContent    = ccPosCount + ' open covered call' + (ccPosCount !== 1 ? 's' : '');
-    document.getElementById('exp-cc-shares').textContent = ccShares.toLocaleString();
-    document.getElementById('exp-cc-away').textContent   = ccAway.toLocaleString();
-
-    var tickerLines = Object.keys(ccCovPct).sort(function(a,b){ return ccCovPct[b]-ccCovPct[a]; }).map(function(t){
-      var p = ccCovPct[t];
-      var covered = ccShared[t] || 0;
-      var color = p >= 50 ? '#92400e' : p >= 30 ? '#1e40af' : '#6b7280';
-      return '<span style="margin-right:14px;color:'+color+'"><strong>'+t+'</strong> '+p+'% covered ('+covered.toLocaleString()+' shares)</span>';
-    }).join('');
-    var tickerEl = document.getElementById('exp-cc-tickers');
-    if (tickerEl) tickerEl.innerHTML = tickerLines || '<span style="color:#6b7280">No covered calls open</span>';
-
-    // Top CSP positions — aggregated per ticker, biggest obligation first.
-    // Premium is the credit actually received; P&L comes from position_actions
-    // (credible marks only, so a stale price cannot show a fake number).
-    var cspAgg = {};
-    (exp.csp_positions || []).forEach(function(p){
-      var t = p.ticker || '?';
-      if (!cspAgg[t]) cspAgg[t] = { cso:0, contracts:0, prem:0, pnl:0, pnlOk:true };
-      cspAgg[t].cso       += p.cso || 0;
-      cspAgg[t].contracts += p.contracts || 0;
-      cspAgg[t].prem      += (p.premium_received || 0) * 100 * (p.contracts || 0);
-    });
-    posActs.forEach(function(r){
-      if (r.type !== 'CSP' || !cspAgg[r.ticker]) return;
-      if (r.mark_src === 'chain' || r.mark_src === 'chain_near') cspAgg[r.ticker].pnl += (r.pnl_dollar || 0);
-      else cspAgg[r.ticker].pnlOk = false;
-    });
-    var topCsp = Object.keys(cspAgg).sort(function(a,b){ return cspAgg[b].cso - cspAgg[a].cso; }).slice(0,5);
-    var topEl  = document.getElementById('exp-top-csp');
-    if (topEl) {
-      // Columns are named now (John, 2026-09-22). The first money column was
-      // ALWAYS the cash obligation (strike x 100 x contracts, the "cso" field)
-      // — it just had no header. "Net cash" is that obligation less the
-      // premium already received: the cash actually needed to take assignment.
-      var hdr = '<div style="display:flex;align-items:center;gap:8px;font-size:9px;font-weight:700;'
-        + 'text-transform:uppercase;letter-spacing:0.5px;color:#6b7280;padding-bottom:4px;'
-        + 'border-bottom:1px solid #f3f4f6;margin-bottom:2px;">'
-        + '<span style="min-width:52px">Name</span>'
-        + '<span style="min-width:64px" title="Strike x 100 x contracts — the cash set aside if every put is assigned.">Cash obl.</span>'
-        + '<span style="min-width:64px" title="Cash obligation less the premium already received — what assignment actually costs you.">Net cash</span>'
-        + '<span style="min-width:78px">Contracts</span>'
-        + '<span style="min-width:92px">Premium</span>'
-        + '<span style="min-width:60px">P&amp;L</span>'
-        + '<span>Share</span>'
-        + '</div>';
-      topEl.innerHTML = topCsp.length ? hdr + topCsp.map(function(t){
-        var a = cspAgg[t];
-        var pnlTxt = a.pnlOk
-          ? '<span style="color:' + (a.pnl >= 0 ? '#166534' : '#991b1b') + '">'
-            + (a.pnl >= 0 ? '+' : '−') + fmtK(Math.abs(a.pnl)) + '</span>'
-          : '<span style="color:#92400e" title="stale mark">&#8212;</span>';
-        var pctBook = cso > 0 ? (a.cso / cso * 100) : 0;
-        var netCash = a.cso - a.prem;
-        return '<div style="display:flex;align-items:center;gap:8px;font-size:11px;color:#4b5563;padding:3px 0;">'
-          + '<span style="font-weight:700;color:#374151;min-width:52px">' + escHtml(t) + '</span>'
-          + '<span style="min-width:64px;font-family:monospace">' + fmtK(a.cso) + '</span>'
-          + '<span style="min-width:64px;font-family:monospace;color:#374151" title="Cash obligation less premium received">' + fmtK(netCash) + '</span>'
-          + '<span style="min-width:78px">' + a.contracts + ' contract' + (a.contracts !== 1 ? 's' : '') + '</span>'
-          + '<span style="min-width:92px">' + fmtK(a.prem) + ' premium</span>'
-          + '<span style="min-width:60px">' + pnlTxt + '</span>'
-          + '<span style="color:#6b7280">' + pctBook.toFixed(0) + '% of book</span>'
-          + '</div>';
-      }).join('') : '<span style="color:#6b7280;font-size:11px">No open CSPs</span>';
-    }
-
-    // Risk Summary — spec §4
-    document.getElementById('exp-risk-assign').textContent    = fmtK(exp.max_assignment_exposure || cso);
-    // Open CSP P&L (John, 2026-11-13) — replaced "Premium collected (open
-    // book)", whose day change only moved when puts were opened or closed.
-    var _pnl = openCspPnl(posActs);
-    document.getElementById('exp-risk-pnl').innerHTML = _pnl.valueHtml;
-    document.getElementById('exp-risk-pnl-sub').innerHTML = _pnl.subHtml;
-    document.getElementById('exp-risk-csp-count').textContent = cspCount;
-    document.getElementById('exp-risk-cc-count').textContent  = ccPosCount;
+// ── HOME PAGE (A140, John 2026-12-23) ────────────────────────────────────
+// John's order of use decides the layout: Actionable Today is what he opens
+// the page for, so it has the full width and the largest type, one row per
+// name with the contract and the numbers the card would show. Close
+// Candidates lists every candidate, not a count. CSP and CC positions are two
+// tables with the same columns. VIX / S&P 500 / Positions ("I barely look at
+// them") are one small card. Display only - every figure is the scanner's.
+// Rules that must hold:
+//  - Actionable Today counts GREEN rows only (isGreenRow, A119): the same
+//    predicate as the "At target" filter its click-through turns on (EX-27).
+//  - The row shows the card's star contract (hmStar) and the card's own
+//    thumb rule (openTiming) and earnings badge, so page and card agree.
+//  - P&L sums live chain prices only (isChainMark): the Total rows here and
+//    the Actions page total row (actionsTotalRow) use the same rule (A117).
+//  - position_actions holds LEAPS_CALL rows too: every list here filters by
+//    type (hmShorts).
+// Removed with the old panel, on purpose: "Max assignment exposure" (always
+// equal to the CSP obligation) and "Max shares called away" (always equal to
+// "Shares covered").
+var HM_MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+// A64: a date is built from its parts, never new Date('YYYY-MM-DD').
+function hmYmd(e) {
+  var s = String(e || '').replace(/-/g, '').slice(0, 8);
+  return /^\d{8}$/.test(s) ? {y: +s.slice(0, 4), m: +s.slice(4, 6), d: +s.slice(6, 8)} : null;
+}
+function hmDay(e) { var p = hmYmd(e); return p ? HM_MON[p.m - 1] + ' ' + p.d : ''; }
+// A long-dated expiry prints as month and year ("Jan 2028").
+function hmExp(e, dte) {
+  var p = hmYmd(e);
+  if (!p) return '\u2014';
+  return (dte || 0) > 300 ? HM_MON[p.m - 1] + ' ' + p.y : HM_MON[p.m - 1] + ' ' + p.d;
+}
+function hmNum(v) {
+  if (v === null || v === undefined || v === '') return null;
+  v = Number(v);
+  return isFinite(v) ? v : null;
+}
+function hmMoney2(v) { var n = hmNum(v); return n === null ? '\u2014' : '$' + n.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+function hmMoney0(v) { var n = hmNum(v); return n === null ? '\u2014' : '$' + Math.round(n).toLocaleString('en-US'); }
+function hmTarget(v) { return hmNum(v) === null ? '\u2014' : fmtTargetDash(v); }   // A120
+// Signed percent. A value that rounds to zero prints without a sign.
+function hmPct(v, dp) {
+  var a = Math.abs(v).toFixed(dp === undefined ? 1 : dp);
+  return (Number(a) === 0 ? '' : v < 0 ? '\u2212' : '+') + a + '%';
+}
+function hmSign(v) { return v > 0 ? 'hm-pos' : v < 0 ? 'hm-neg' : 'hm-mut'; }
+// Joins the facts of a sub-line; a line break can fall between two facts, never inside one.
+function hmFacts(list) {
+  return list.filter(Boolean).map(function(x, i){ return '<span class="hm-nw">' + (i ? '&middot; ' : '') + x + '</span>'; }).join(' ');
+}
+function hmPlural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+function hmPw(t) { return (data.price_watch || []).filter(function(p){ return p.ticker === t; })[0] || null; }
+function hmOpps() { return data.review_candidates || data.dashboard_opportunities || data.opportunities || []; }
+function hmShorts() { return (data.position_actions || []).filter(function(r){ return r && (r.type === 'CSP' || r.type === 'CC'); }); }
+function hmRawPct(r) { return (r.profit_pct_raw != null ? r.profit_pct_raw : r.profit_pct) || 0; }
+function hmPosLabel(r) { return hmTarget(r.strike) + ' ' + (r.type === 'CSP' ? 'put' : 'call'); }
+// The thumb pill of the cards (thumbPill) plus the move, in the home page's
+// type size. t comes from openTiming() / closeTiming(): the rule is theirs.
+function hmThumb(t) {
+  if (!t) return '';
+  if (t.flat) return '<span class="hm-mv hm-mut" title="' + escHtml(t.tip) + '">flat</span>';
+  return thumbPill(t.mv, t.good, t.tip, true)
+    + ' <span class="hm-mv ' + (t.up ? 'hm-pos' : 'hm-neg') + '">' + (t.up ? '+' : '\u2212') + t.size + '%</span>';
+}
+function hmDraw(id, fn) {
+  var el = document.getElementById(id);
+  if (!el) return;
+  try { el.innerHTML = fn(); }
+  catch (e) {
+    console.error('renderMarket ' + id + ':', e);
+    el.innerHTML = '<div class="hm-empty hm-amber">&#9888; This box could not be drawn from this scan.</div>';
   }
+}
+
+// ── Actionable today ──
+function hmModeKey(o) { return o.mode === 'PIO' ? 'CC' : o.mode; }   // PIO rows show under the CC filter
+var HM_MODE_ORDER = ['SPIKE_CC', 'CC', 'DROP_CSP', 'CSP', 'LEAPS', 'BCS', 'CONVEXITY'];
+var HM_MODE_NAME  = {CC: 'CC', SPIKE_CC: 'SPIKE CC', CSP: 'CSP', DROP_CSP: 'POST-DROP CSP', LEAPS: 'LEAPS', BCS: 'BULL CALL SPREAD', CONVEXITY: 'CONVEXITY'};
+var HM_MODE_CLS   = {CC: 'hm-m-cc', SPIKE_CC: 'hm-m-cc', CSP: 'hm-m-csp', DROP_CSP: 'hm-m-csp', LEAPS: 'hm-m-leaps'};
+var HM_MODE_EDGE  = {CC: '#8b5cf6', SPIKE_CC: '#8b5cf6', CSP: '#3b82f6', DROP_CSP: '#3b82f6', LEAPS: '#6366f1'};
+function hmModeRank(m) { var i = HM_MODE_ORDER.indexOf(m); return i < 0 ? 99 : i; }
+// One row per name per strategy (the count John asked for on 2026-09-16:
+// names, not band / expiry rows). LEAPS has many rows per name: show the
+// scanner's own pick.
+function hmActionableRows() {
+  var rows = [], at = {};
+  hmOpps().filter(isGreenRow).forEach(function(o){
+    var k = hmModeKey(o) + '|' + o.ticker;
+    if (at[k] === undefined) { at[k] = rows.length; rows.push(o); }
+    else if (o.mode === 'LEAPS' && o.is_recommended && !rows[at[k]].is_recommended) rows[at[k]] = o;
+  });
+  return rows.map(function(o, i){ return {o: o, i: i}; })
+    .sort(function(a, b){ return (hmModeRank(hmModeKey(a.o)) - hmModeRank(hmModeKey(b.o))) || (a.i - b.i); })
+    .map(function(x){ return x.o; });
+}
+// The contract the card marks with the star: the is_rec row of its expiry
+// table. A row without a table (spike CC, LEAPS) is its own contract.
+function hmStar(o) {
+  var lad = o.csp_ladder || o.cc_ladder || o.ladder || [];
+  var s = lad.filter(function(r){ return r && r.is_rec; })[0] || {};
+  var out = {};
+  ['strike', 'expiry', 'dte', 'premium', 'delta', 'annualized_return', 'effective_entry', 'effective_sale'].forEach(function(k){
+    out[k] = s[k] != null ? s[k] : o[k];
+  });
+  return out;
+}
+// The card's "vs your best similar deal" verdicts (A123), as three marks.
+function hmVsBest(o) {
+  var v = o.vs_best;
+  if (!v) return '<div class="hm-v hm-mut">\u2014</div>';
+  var kind = escHtml(v.kind || 'deal');
+  if (v.none) return '<div class="hm-v hm-mut">\u2014</div><div class="hm-s">no closed ' + kind + ' like it</div>';
+  var b = v.best || {}, n = v.now || {};
+  var ref = 'vs your ' + hmTarget(b.strike) + ' ' + kind + (hmDay(b.open_date) ? ' of ' + hmDay(b.open_date) : '');
+  if (v.best_deal) return '<div title="' + escHtml(VSB_TIP) + '"><span class="hm-best">&#11088; Best deal</span></div><div class="hm-s">' + ref + '</div>';
+  function mark(lbl, x) {
+    var w = (x && x.verdict) || 'SAME';
+    var c = w === 'BETTER' ? 'hm-better' : w === 'WORSE' ? 'hm-worse' : 'hm-same';
+    var sym = w === 'BETTER' ? '&#10003;' : w === 'WORSE' ? '&#10007;' : '=';
+    return '<span class="hm-vb ' + c + '" title="' + lbl + ': ' + w.toLowerCase() + '">' + lbl + ' ' + sym + '</span>';
+  }
+  var eff = (v.eff && v.eff.label) === 'BUY AT' ? 'Buy at' : 'Sell at';
+  // A138: when no closed deal is like the star row, the scanner compares
+  // another row of the table. Say which one, or the marks read as the star's.
+  var other = v.is_star === false
+    ? '<div class="hm-s hm-amber">for the ' + hmTarget(n.strike) + ' ' + kind + ' &middot; ' + n.dte + ' days, not the &#9733;</div>' : '';
+  return '<div title="' + escHtml(VSB_TIP) + '">' + mark('Stock', v.stock) + mark('Premium', v.premium) + mark(eff, v.eff) + '</div>'
+    + other + '<div class="hm-s hm-opt">' + ref + '</div>';
+}
+function hmActRow(o) {
+  var m = hmModeKey(o), put = m === 'CSP' || m === 'DROP_CSP', call = m === 'CC' || m === 'SPIKE_CC', leaps = m === 'LEAPS';
+  var p = hmPw(o.ticker) || {}, st = hmStar(o);
+  var kind = put ? 'put' : 'call';
+
+  // Stock today: the card's thumb rule for a put / call; a plain move otherwise.
+  var moveHtml = (put || call) ? hmThumb(openTiming(o))
+    : (typeof p.chg_1d_pct === 'number' ? '<span class="hm-mv ' + hmSign(p.chg_1d_pct) + '">' + hmPct(p.chg_1d_pct) + '</span>' : '');
+  var trail = [];
+  if (typeof p.chg_5d_pct === 'number')  trail.push('5 days <span class="' + hmSign(p.chg_5d_pct) + '">' + hmPct(p.chg_5d_pct) + '</span>');
+  if (typeof p.chg_30d_pct === 'number') trail.push('30 days <span class="' + hmSign(p.chg_30d_pct) + '">' + hmPct(p.chg_30d_pct) + '</span>');
+
+  // Your target: the scanner's own gap label and the target it was measured against.
+  var tgt = call ? (o.sell_above != null ? o.sell_above : p.sell_above) : (o.buy_under != null ? o.buy_under : p.buy_under);
+  var tgtSub = hmNum(tgt) === null ? '' : '<span class="hm-nw">' + (call ? 'sell above ' : 'buy below ') + hmTarget(tgt) + '</span>'
+    + (call && assignedTag(o.ticker) ? ' <span class="hm-nw">' + escHtml(assignedTag(o.ticker).trim()) + '</span>' : '');
+
+  var contract = hmNum(st.strike) === null ? '\u2014'
+    : (leaps ? '' : '&#9733; ') + hmTarget(st.strike) + ' ' + kind + ' &middot; ' + hmExp(st.expiry, st.dte);
+  var cSub = [];
+  if (hmNum(st.dte) !== null)   cSub.push(st.dte + ' days');
+  if (hmNum(st.delta) !== null) cSub.push('&delta; ' + Number(st.delta).toFixed(2));
+  var eb = leaps ? earnSoonBadge(o.days_to_earnings) : (put || call) ? earnExpiryBadge(o.ticker, st.expiry, st.dte, o.days_to_earnings) : '';
+  if (eb) cSub.push(eb);
+
+  var perCtr = hmNum(st.premium) === null ? null : Number(st.premium) * 100;
+  var premSub = '', asMain = '\u2014', asSub = '';
+  if (leaps) {
+    premSub = hmFacts(['cost per contract', o.extrinsic_pct != null ? 'time value ' + o.extrinsic_pct + '%' : '']);
+    if (hmNum(o.breakeven) !== null) asMain = 'Breakeven ' + hmMoney2(o.breakeven);
+    if (hmNum(o.breakeven_pct) !== null) asSub = hmPct(Number(o.breakeven_pct)) + ' vs the stock';
+  } else if (put || call) {
+    premSub = hmFacts(['per contract', hmNum(st.annualized_return) !== null ? '<b style="color:#374151">' + Number(st.annualized_return).toFixed(1) + '%</b> a year' : '']);
+    var eff = put ? st.effective_entry : st.effective_sale;
+    if (hmNum(eff) === null && perCtr !== null) eff = put ? Number(st.strike) - Number(st.premium) : Number(st.strike) + Number(st.premium);
+    if (hmNum(eff) !== null) {
+      asMain = (put ? 'Buy at ' : 'Sell at ') + hmMoney2(eff);
+      var d = o.price ? (eff / o.price - 1) * 100 : null;
+      if (d !== null) asSub = Math.abs(d).toFixed(1) + '% ' + (d < 0 ? 'under' : 'above') + ' the stock';
+    }
+  } else {
+    premSub = 'per contract';
+  }
+
+  // Already open on this name, from this scan's positions.
+  var openMain = '<span class="hm-mut">\u2014</span>', openSub = '', openTip = '';
+  if (put || call) {
+    var type = put ? 'CSP' : 'CC';
+    var held = hmShorts().filter(function(r){ return r.type === type && r.ticker === o.ticker; });
+    var nHeld = held.reduce(function(a, r){ return a + (r.contracts || 0); }, 0);
+    var caps = (call && o.cc_capacity) || [];
+    var roomTxt = function(left) {
+      return left > 0 ? '<span class="hm-nw">room for ' + left + ' more</span>' + (perCtr !== null ? ' <span class="hm-nw">= <b style="color:#374151">' + hmMoney0(perCtr * left) + '</b></span>' : '')
+                      : '<span class="hm-amber">0 left &#9888;</span>';
+    };
+    if (call && o.assigned_cc) {            // A137: one count, the rule's
+      var ac = o.assigned_cc;
+      openMain = ac.written + ' of ' + ac.max_contracts + ' calls';
+      openSub = roomTxt(ac.left || 0) + ' <span class="hm-nw">&middot; assigned shares</span>';
+    } else if (caps.length) {               // A56: the scanner's per-account count
+      var written = caps.reduce(function(a, c){ return a + (c.cc_contracts || 0); }, 0);
+      var left = caps.reduce(function(a, c){ return a + (c.remaining_contracts || 0); }, 0);
+      openMain = written ? hmPlural(written, 'call', 'calls') : '<span class="hm-mut">none</span>';
+      openSub = roomTxt(left);
+      openTip = caps.map(function(c){ return (c.account || '?') + ': ' + (c.shares || 0) + ' shares, ' + (c.cc_contracts || 0) + ' calls written, room for ' + (c.remaining_contracts || 0) + ' more'; }).join(' | ');
+    } else {
+      openMain = nHeld ? hmPlural(nHeld, kind, kind + 's') : '<span class="hm-mut">none</span>';
+      if (put && nHeld) openSub = fmtK(held.reduce(function(a, r){ return a + (r.cso || 0); }, 0)) + ' cash obligation';
+    }
+  }
+
+  var seventh = leaps
+    ? '<div class="hm-v" style="font-size:13px">' + escHtml(o.trend_label || '\u2014') + '</div><div class="hm-s">' + escHtml(o.leaps_label || '') + '</div>'
+    : hmVsBest(o);
+  return '<tr class="hm-r" onclick="gotoActionable(\'' + escHtml(m) + '\')" title="Open this card on the Opportunities page">'
+    + '<td style="border-left-color:' + (HM_MODE_EDGE[m] || '#9ca3af') + '"><span class="hm-tk">' + escHtml(o.ticker) + '</span>'
+    +   '<span class="hm-mode ' + (HM_MODE_CLS[m] || 'hm-m-other') + '">' + escHtml(HM_MODE_NAME[m] || m || '') + '</span>'
+    +   '<div class="hm-s">' + escHtml(o.tier || '') + '</div></td>'
+    + '<td><div class="hm-line"><span class="hm-v hm-n">' + hmMoney2(o.price != null ? o.price : p.price) + '</span> &nbsp;' + moveHtml + '</div><div class="hm-s hm-opt">' + hmFacts(trail) + '</div></td>'
+    + '<td><span class="hm-at">&#x1F3AF; ' + escHtml(o.zone_gap_label || 'at target') + '</span><div class="hm-s">' + tgtSub + '</div></td>'
+    + '<td><div class="hm-v">' + contract + '</div><div class="hm-s">' + hmFacts(cSub) + '</div></td>'
+    + '<td><div class="hm-v hm-n">' + (perCtr === null ? '\u2014' : hmMoney0(perCtr)) + '</div><div class="hm-s">' + premSub + '</div></td>'
+    + '<td><div class="hm-v">' + asMain + '</div><div class="hm-s">' + asSub + '</div></td>'
+    + '<td>' + seventh + '</td>'
+    + '<td' + (openTip ? ' title="' + escHtml(openTip) + '"' : '') + '><div class="hm-v">' + openMain + '</div><div class="hm-s">' + openSub + '</div></td>'
+    + '</tr>';
+}
+// Names inside the yellow band and not counted above: the scanner's
+// APPROACHING status, the same one that colours a Price Watch tile yellow.
+function hmNearChips(rows) {
+  var atKey = {};
+  rows.forEach(function(o){ var m = hmModeKey(o); atKey[o.ticker + '|' + ((m === 'CC' || m === 'SPIKE_CC') ? 'sell' : 'buy')] = 1; });
+  var out = [];
+  (data.price_watch || []).forEach(function(p){
+    if (p.csp_status === 'APPROACHING' && !atKey[p.ticker + '|buy'] && typeof p.pct_from_buy === 'number')
+      out.push({t: p.ticker, gap: Math.abs(p.pct_from_buy), txt: Math.abs(p.pct_from_buy).toFixed(1) + '% above buy'});
+    if (p.cc_status === 'APPROACHING' && !atKey[p.ticker + '|sell'] && typeof p.pct_from_sell === 'number')
+      out.push({t: p.ticker, gap: Math.abs(p.pct_from_sell), txt: Math.abs(p.pct_from_sell).toFixed(1) + '% below sell'});
+  });
+  return out.sort(function(a, b){ return a.gap - b.gap; });
+}
+function hmActionableHtml() {
+  var all = hmOpps(), rows = hmActionableRows(), by = {};
+  rows.forEach(function(o){ var m = hmModeKey(o); by[m] = (by[m] || 0) + 1; });
+  // The four everyday strategies always show (a zero is information); a rare
+  // one shows only when it has a row. A chip opens ITS filter with At target on.
+  var lines = [['CC', 'Covered Calls', 'Covered Call'], ['CSP', 'Cash-Secured Puts', 'Cash-Secured Put'], ['LEAPS', 'LEAPS', 'LEAPS'], ['SPIKE_CC', 'Spike CC', 'Spike CC']];
+  [['DROP_CSP', 'Post-Drop CSPs', 'Post-Drop CSP'], ['BCS', 'Bull Call Spreads', 'Bull Call Spread'], ['CONVEXITY', 'Convexity', 'Convexity']].forEach(function(l){ if (by[l[0]]) lines.push(l); });
+  var chips = lines.map(function(l){
+    var n = by[l[0]] || 0;
+    return n ? '<span class="hm-chip hm-on" onclick="gotoActionable(\'' + l[0] + '\')" title="Show only these cards">' + n + ' ' + (n === 1 ? l[2] : l[1]) + ' &rsaquo;</span>'
+             : '<span class="hm-chip">0 ' + l[1] + '</span>';
+  }).join('');
+  var nNames = Object.keys(all.reduce(function(s, o){ s[o.ticker] = 1; return s; }, {})).length;
+  var html = '<div class="hm-hdr"><span class="hm-title">Actionable today</span>'
+    + '<span class="hm-count" style="color:' + (rows.length ? '#166534' : '#6b7280') + (rows.length ? ';cursor:pointer" onclick="gotoActionable()" title="Open all of them on the Opportunities page' : '') + '">' + rows.length + '</span>'
+    + '<span class="hm-sub" title="Names AT your own target only (green): at or below Buy Below for CSP / LEAPS, at or above Sell Above for CC / Spike CC. Near-target (yellow) names are not counted. One name = one count per strategy.">at your own target &middot; of ' + nNames + ' names scanned</span>'
+    + '<span class="hm-right">' + chips + '</span></div>';
+  if (rows.length) {
+    html += '<div class="hm-scroll"><table class="hm-act"><thead><tr><th>Name</th><th>Stock today</th><th>Your target</th><th>Best contract</th><th>Premium</th><th>If assigned</th><th>vs your best deal</th><th>Already open</th></tr></thead><tbody>'
+      + rows.map(hmActRow).join('') + '</tbody></table></div>';
+  } else {
+    html += '<div class="hm-empty">Nothing is at your targets in this scan.</div>';
+  }
+  var near = hmNearChips(rows);
+  if (near.length) {
+    html += '<div class="hm-near"><span class="hm-near-lbl">Near target &middot; not counted</span>'
+      + near.map(function(n){ return '<span class="hm-nchip" onclick="gotoNearTarget()" title="Open the Opportunities page with At / Near Target on"><b>' + escHtml(n.t) + '</b> ' + n.txt + '</span>'; }).join('') + '</div>';
+  }
+  return html;
+}
+// Click-through of the near-target line: the Opportunities page, all
+// strategies, with At / Near Target on, at the Price Watch panel (its yellow
+// tiles are these names).
+function gotoNearTarget() {
+  var oppTab = null;
+  document.querySelectorAll('.tabs .tab').forEach(function(t){ if (t.textContent.trim() === 'Opportunities') oppTab = t; });
+  if (oppTab) showTab('opportunities', oppTab);
+  var btn = document.querySelector('#page-opportunities .filter-row .outline-btn');
+  if (btn) filterOpps('all', btn);
+  if (!window.inZoneOnly) setZoneFilter(true, false);
+  window.scrollTo(0, 0);
+}
+
+// ── Close candidates ──
+var HM_CLOSE_ACTIONS = ['TAKE PROFIT', 'BIG MOVE', 'P&L SWING'];   // "you can take this off today"
+function hmCloseRow(r) {
+  var stale = !isChainMark(r), pct = hmRawPct(r);
+  var ab = r.action === 'BIG MOVE' ? ['hm-bm', 'BIG MOVE'] : r.action === 'P&L SWING' ? ['hm-sw', 'P&amp;L SWING'] : ['hm-tp', 'TAKE PROFIT'];
+  var edge = r.action === 'BIG MOVE' ? '#dc2626' : r.action === 'P&L SWING' ? '#3b82f6' : '#f59e0b';
+  var cost = (r.mark || 0) * 100 * (r.contracts || 0);
+  // A stale-prone mark prints no P&L (the Actions page rule).
+  var pnl = stale
+    ? '<span class="hm-amber" style="font-size:12px">&#9888; price stale<small>check live</small></span>'
+    : '<span class="' + hmSign(pct) + '">' + hmPct(pct, 0) + ' <span style="font-size:13px">' + ((r.pnl_dollar || 0) < 0 ? '\u2212' : '+') + hmMoney0(Math.abs(r.pnl_dollar || 0)) + '</span></span>'
+      + '<small class="hm-mut" style="font-family:inherit;font-weight:500">' + hmMoney0(cost) + ' to close</small>';
+  return '<div class="hm-cl" style="border-left-color:' + edge + '" onclick="gotoActions()" title="Open the CSP / CC Actions page">'
+    + '<div class="hm-cl-main"><span class="hm-tk">' + escHtml(r.ticker) + '</span><b style="color:#111827">' + hmPosLabel(r) + ' &times; ' + (r.contracts || 0) + '</b>'
+    +   ' &middot; ' + hmExp(r.expiry, r.dte) + ' &middot; ' + (r.dte != null ? r.dte + ' days' : '') + ' &nbsp;' + hmThumb(closeTiming(r)) + '</div>'
+    + '<div class="hm-cl-pnl">' + pnl + '</div>'
+    + '<div class="hm-cl-why"><span class="hm-ab ' + ab[0] + '">' + ab[1] + '</span><span class="hm-txt" title="' + escHtml(r.reason || '') + '">' + escHtml(r.reason || '') + '</span></div>'
+    + '</div>';
+}
+function hmCloseHtml() {
+  var acts = hmShorts();
+  var closable = acts.filter(function(r){ return HM_CLOSE_ACTIONS.indexOf(r.action) >= 0; })
+    .sort(function(a, b){ return ((a.sort_priority || 0) - (b.sort_priority || 0)) || (hmRawPct(b) - hmRawPct(a)); });
+  var html = '<div class="hm-hdr"><span class="hm-title">Close candidates</span>'
+    + '<span class="hm-count" style="color:' + (closable.length ? '#92400e' : '#6b7280') + '">' + closable.length + '</span>'
+    + '<span class="hm-sub">' + (closable.length ? 'ready to close' : 'nothing to close') + '</span>'
+    + '<span class="hm-right"><span class="hm-link" onclick="gotoActions()">All ' + acts.length + ' open CSPs and CCs &rsaquo;</span></span></div>';
+  html += '<div class="' + (closable.length >= 4 ? 'hm-many' : '') + '">' + closable.map(hmCloseRow).join('') + '</div>';
+  // A short list is filled with the open options nearest their take-profit
+  // level, so a quiet day is not an empty box. Live chain prices only: a
+  // stale mark must not advertise a close that is not real.
+  var nRun = closable.length >= 3 ? 0 : 4 - closable.length;
+  var next = !nRun ? [] : acts.filter(function(r){ return HM_CLOSE_ACTIONS.indexOf(r.action) < 0 && isChainMark(r) && hmRawPct(r) > 0; })
+    .sort(function(a, b){ return hmRawPct(b) - hmRawPct(a); }).slice(0, nRun);
+  if (next.length) {
+    html += '<div class="hm-ru-lbl">Next closest to take-profit</div>' + next.map(function(r){
+      var tgt = Math.round(r.take_profit_threshold || 90), pc = hmRawPct(r);
+      return '<div class="hm-ru" onclick="gotoActions()"><span><b>' + escHtml(r.ticker) + '</b> ' + hmPosLabel(r) + ' &times; ' + (r.contracts || 0) + ' &middot; ' + hmExp(r.expiry, r.dte) + '</span>'
+        + '<span class="hm-bar" title="Kept so far, against the ' + tgt + '% take-profit level. A fast profit can trigger earlier."><i style="width:' + Math.min(100, pc / tgt * 100).toFixed(0) + '%"></i></span>'
+        + '<span class="hm-pc">' + Math.round(pc) + '% of ' + tgt + '%</span>'
+        + '<span class="hm-dl ' + hmSign(r.pnl_dollar || 0) + '">' + fmtPnlK(r.pnl_dollar || 0) + '</span></div>';
+    }).join('');
+  } else if (!closable.length) {
+    html += '<div class="hm-empty">' + (acts.length ? 'Nothing near its take-profit level.' : 'No open CSPs or CCs.') + '</div>';
+  }
+  return html;
+}
+
+// ── CSP / CC positions, by name ──
+var HM_BOOK_MAX_ROWS = 10;
+var HM_BOOK_COLS = [11, 8, 10, 10, 9, 15, 12, 10, 15];   // % widths, the same for both tables
+function hmBookAgg(type) {
+  var exp = data.exposure || {}, agg = {};
+  function slot(t) {
+    return agg[t] || (agg[t] = {t: t, notional: 0, contracts: 0, prem: 0, pnl: 0, credit: 0, unpriced: 0, shares: 0, minDte: null, nextExp: null, minCush: null});
+  }
+  // Cash obligation / called-away dollars: the scanner's exposure rows (the
+  // Holdings tab reads the same ones). Everything else: this scan's
+  // position_actions rows, the rows of the Actions page.
+  ((type === 'CSP' ? exp.csp_positions : exp.cc_positions) || []).forEach(function(p){
+    slot(p.ticker || '?').notional += (type === 'CSP' ? p.cso : p.nva) || 0;
+  });
+  hmShorts().forEach(function(r){
+    if (r.type !== type) return;
+    var a = slot(r.ticker || '?'), c = (r.premium_received || 0) * 100 * (r.contracts || 0);
+    a.contracts += r.contracts || 0;
+    a.prem      += c;
+    a.shares    += r.shares_covered || 0;
+    if (isChainMark(r)) { a.pnl += r.pnl_dollar || 0; a.credit += c; }
+    else a.unpriced += 1;
+    if (typeof r.dte === 'number' && (a.minDte === null || r.dte < a.minDte)) { a.minDte = r.dte; a.nextExp = r.expiry; }
+    if (typeof r.dist_to_be_pct === 'number' && (a.minCush === null || r.dist_to_be_pct < a.minCush)) a.minCush = r.dist_to_be_pct;
+  });
+  return Object.keys(agg).map(function(k){ return agg[k]; })
+    .sort(function(a, b){ return (b.notional - a.notional) || (a.t < b.t ? -1 : 1); });
+}
+function hmBookSum(list) {
+  var t = {notional: 0, contracts: 0, prem: 0, pnl: 0, credit: 0, unpriced: 0, shares: 0, minDte: null, nextExp: null, minCush: null};
+  list.forEach(function(a){
+    ['notional', 'contracts', 'prem', 'pnl', 'credit', 'unpriced', 'shares'].forEach(function(k){ t[k] += a[k]; });
+    if (a.minDte !== null && (t.minDte === null || a.minDte < t.minDte)) { t.minDte = a.minDte; t.nextExp = a.nextExp; }
+    if (a.minCush !== null && (t.minCush === null || a.minCush < t.minCush)) t.minCush = a.minCush;
+  });
+  return t;
+}
+function hmPnlCell(a) {
+  if (!a.credit) return '<span class="hm-amber" title="No live option price this scan. Not guessed.">not priced</span>';
+  return '<span class="' + hmSign(a.pnl) + '">' + fmtPnlK(a.pnl) + '<small>' + hmPct(a.pnl / a.credit * 100, 0) + '</small></span>'
+    + (a.unpriced ? ' <span class="hm-amber" title="' + a.unpriced + ' without a live price, left out">*</span>' : '');
+}
+function hmBookHtml(type) {
+  var csp = type === 'CSP', exp = data.exposure || {}, all = hmBookAgg(type);
+  var nPos = hmShorts().filter(function(r){ return r.type === type; }).length;
+  var total = hmBookSum(all);
+  var shown = all.length > HM_BOOK_MAX_ROWS ? all.slice(0, HM_BOOK_MAX_ROWS - 1) : all, rest = all.slice(shown.length);
+
+  var right = '';
+  if (csp && data.exposure) {
+    var maxPct = exp.max_csp_allocation_pct || 25, pct = exp.csp_allocation_pct || 0, maxUsd = exp.max_csp_allocation_usd || 0;
+    var cso = exp.total_csp_obligation || 0;
+    var util = Math.min(100, maxUsd > 0 ? cso / maxUsd * 100 : 0);
+    var b = pct >= maxPct ? ['b-red', 'At limit'] : pct >= maxPct * 0.8 ? ['b-amber', 'Near limit'] : ['b-green', 'Within limit'];
+    right = '<span class="hm-cap" title="CSP cash obligation ' + fmtK(cso) + ' against your ' + maxPct + '% limit (' + fmtK(maxUsd) + ')"><span>CSP capacity</span>'
+      + '<span class="hm-cap-track"><span class="hm-cap-fill" style="width:' + util.toFixed(1) + '%;background:' + (util >= 90 ? '#ef4444' : util >= 70 ? '#f59e0b' : '#22c55e') + '"></span></span>'
+      + '<span><b style="color:#111827">' + pct.toFixed(1) + '%</b> of ' + maxPct + '% limit &middot; <b style="color:#166534">' + fmtK(exp.remaining_csp_capacity || 0) + '</b> free</span>'
+      + '<span class="badge ' + b[0] + '">' + b[1] + '</span></span>';
+  }
+  var html = '<div class="hm-hdr"><span class="hm-title">' + (csp ? 'CSP positions' : 'CC positions') + '</span>'
+    + '<span class="hm-sub">' + hmPlural(nPos, csp ? 'open put' : 'open call', csp ? 'open puts' : 'open calls') + ' on ' + hmPlural(all.length, 'name', 'names') + '</span>'
+    + '<span class="hm-right">' + right + '</span></div>';
+  if (!all.length) return html + '<div class="hm-empty">No open ' + (csp ? 'CSPs' : 'covered calls') + '.</div>';
+
+  var head = csp
+    ? ['Name', 'Contracts', 'Cash obl.', 'Net cash', 'Premium', 'P&amp;L', 'Next expiry', 'Min cushion', 'Share']
+    : ['Name', 'Contracts', 'Called away', 'Net sale', 'Premium', 'P&amp;L', 'Next expiry', 'Min cushion', 'Covered'];
+  var tips = csp
+    ? ['', '', 'Strike x 100 x contracts: the cash set aside if every put is assigned.', 'Cash obligation less the premium received: what assignment really costs.', 'Credit received.', 'Credit less the cost to close now. Live option prices only; a put without one is left out, never guessed. % = of the credit.', 'The nearest expiration on this name.', 'The smallest distance from the stock to a breakeven on this name. Below 0 = past breakeven.', 'Share of the total cash obligation.']
+    : ['', '', 'Strike x 100 x contracts: the cash you receive if every call is assigned.', 'Called-away cash plus the premium received.', 'Credit received.', 'Credit less the cost to close now. Live option prices only; a call without one is left out, never guessed. % = of the credit.', 'The nearest expiration on this name.', 'The smallest distance from the stock to a breakeven on this name. Below 0 = past breakeven.', 'The part of your shares that is under a call, and the calls you can still write.'];
+  var covPct = exp.cc_coverage_pct || {}, capBy = exp.cc_capacity || {};
+  function row(a, klass, name) {
+    var net = csp ? a.notional - a.prem : a.notional + a.prem;
+    var nextExp = a.minDte === null ? '<span class="hm-dim">\u2014</span>' : hmExp(a.nextExp, a.minDte) + ' <span class="hm-dim">' + a.minDte + 'd</span>';
+    var cush = a.minCush === null ? '<span class="hm-dim">\u2014</span>'
+      : '<span style="font-weight:700;color:' + cushionColor(a.minCush) + '">' + (a.minCush < 0 ? '\u2212' : '') + Math.abs(a.minCush).toFixed(1) + '%</span>';
+    var tds = '<td>' + name + '</td><td>' + a.contracts + '</td><td>' + fmtK(a.notional) + '</td><td>' + fmtK(net) + '</td><td>' + fmtK(a.prem) + '</td><td>' + hmPnlCell(a) + '</td>'
+      + (klass === 'hm-tot' ? '<td></td><td></td>' : '<td>' + nextExp + '</td><td>' + cush + '</td>');
+    if (csp) {
+      var sh = total.notional > 0 ? a.notional / total.notional * 100 : 0;
+      tds += '<td>' + (klass === 'hm-tot' ? '' : '<span class="hm-share"><i style="width:' + sh.toFixed(0) + '%"></i></span>') + sh.toFixed(0) + '%</td>';
+    } else if (klass) {
+      tds += '<td>' + a.shares.toLocaleString('en-US') + ' sh</td>';
+    } else {
+      // Covered = the scanner's cc_coverage_pct; calls left = its cc_capacity (A56).
+      var cov = hmNum(covPct[a.t]), caps = capBy[a.t] || [];
+      var left = caps.reduce(function(s, c){ return s + (c.remaining_contracts || 0); }, 0);
+      tds += '<td title="' + a.shares.toLocaleString('en-US') + ' shares under a call">' + (cov === null ? a.shares.toLocaleString('en-US') + ' sh'
+        : '<span class="hm-share"><i style="width:' + Math.min(100, cov).toFixed(0) + '%"></i></span>' + cov.toFixed(0) + '%')
+        + (caps.length ? ' <span class="' + (left > 0 ? 'hm-dim' : 'hm-amber') + '" style="font-size:11px">' + left + ' left</span>' : '') + '</td>';
+    }
+    return '<tr' + (klass ? ' class="' + klass + '"' : '') + '>' + tds + '</tr>';
+  }
+  html += '<div class="hm-scroll"><table class="hm-bk"><colgroup>' + HM_BOOK_COLS.map(function(w){ return '<col style="width:' + w + '%">'; }).join('') + '</colgroup><thead><tr>'
+    + head.map(function(h, i){ return '<th' + (tips[i] ? ' title="' + tips[i] + '"' : '') + '>' + h + '</th>'; }).join('') + '</tr></thead><tbody>'
+    + shown.map(function(a){ return row(a, '', escHtml(a.t)); }).join('');
+  if (rest.length) html += row(hmBookSum(rest), 'hm-oth', '<span title="' + rest.map(function(a){ return escHtml(a.t); }).join(', ') + '">' + rest.length + ' smaller</span>');
+  html += row(total, 'hm-tot', 'Total') + '</tbody></table></div>';
+  // In-loss line: openOptPnl(), the one P&L rule (A111).
+  var foot = openOptPnl(data.position_actions, type).subHtml;
+  if (csp) {
+    var chg = dayChg(exp.csp_obligation_change_pct, true);
+    if (chg) foot += (foot ? ' &middot; ' : '') + 'cash obligation ' + chg + escHtml(vsDay(exp.prev_day_date));
+  }
+  return html + (foot ? '<div class="hm-foot">' + foot + '</div>' : '');
+}
+
+// ── The small market card ──
+function hmMarketHtml() {
+  var m = data.market || {}, vix = m.vix || 0;
+  var owned = (data.positions || []).filter(function(p){ return p.status === 'Owned'; }).length;
+  var vixTxt = vix > 30 ? 'elevated' : vix > 20 ? 'moderate' : 'low, premiums compressed';
+  var spyTxt = m.spy_above ? 'above its 200-day average'
+    : '<span class="hm-amber" style="display:inline">below its 200-day average (' + hmMoney0(m.spy_ma200 || 0) + ')</span>';
+  return '<div class="hm-mk">'
+    + '<div><span class="hm-k">VIX</span><b>' + vix.toFixed(2) + '</b><span>' + vixTxt + '</span></div>'
+    + '<div><span class="hm-k">S&amp;P 500</span><b>' + hmMoney2(m.spy || 0) + '</b><span>' + spyTxt + '</span></div>'
+    + '<div><span class="hm-k">Positions</span><b>' + owned + ' owned</b><span>holdings tracked</span></div>'
+    + '</div>' + (m.verdict ? '<div class="hm-mk-verdict">' + escHtml(m.verdict) + '</div>' : '');
+}
+
+function renderMarket() {
+  // A136: a broker feed that is not live is said first, in red (the Actions
+  // page's own text). Every box below is drawn from those positions.
+  var feedEl = document.getElementById('hm-feed');
+  if (feedEl) {
+    var feedHtml = '';
+    try { feedHtml = actionsFeedWarningHtml(); } catch (e) { console.error('renderMarket feed:', e); }
+    feedEl.innerHTML = feedHtml;
+    feedEl.style.display = feedHtml ? '' : 'none';
+  }
+  hmDraw('hm-act',   hmActionableHtml);
+  hmDraw('hm-close', hmCloseHtml);
+  hmDraw('hm-csp',   function(){ return hmBookHtml('CSP'); });
+  hmDraw('hm-cc',    function(){ return hmBookHtml('CC'); });
+  hmDraw('hm-mkt',   hmMarketHtml);
 }
 
 // A57/A60: actionable-first ordering for the opportunity cards. Rows the
@@ -3961,20 +4187,28 @@ function mbar(label, val, color) {
 // request, an exception to A113.
 // compact = the table: thumb only, the 1-day move has its own column there.
 var THUMB_PATH = 'M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z';
-function closeTimingTag(r, compact) {
-  if (r.action !== 'TAKE PROFIT' || (r.type !== 'CSP' && r.type !== 'CC')) return '';
+// closeTiming() is the rule (any CSP / CC row); closeTimingTag() is the
+// Actions page tag, TAKE PROFIT only. The home page (A140) reads the rule
+// for every close candidate.
+function closeTiming(r) {
+  if (!r || (r.type !== 'CSP' && r.type !== 'CC')) return null;
   var mv = r.day_chg_pct;
-  if (typeof mv !== 'number' || !isFinite(mv)) return '';
+  if (typeof mv !== 'number' || !isFinite(mv)) return null;
   var size = Math.abs(mv).toFixed(1);
   var flat = size === '0.0';
-  if (flat && compact) return '';
   var up   = mv > 0;
   var good = r.type === 'CSP' ? up : !up;
   var opt  = r.type === 'CSP' ? 'put' : 'call';
   var tip  = r.ticker + (flat ? ' flat' : (up ? ' up ' : ' down ') + size + '%') + ' on the day at the last scan (' + ((data && data.scan_time) || 'time unknown') + '). '
     + (flat ? 'The move neither helps nor hurts closing this ' + opt + '.'
             : 'That move by itself makes this ' + opt + (good ? ' cheaper' : ' more expensive') + ' to buy back.');
-  return thumbPill(mv, good, tip, compact);
+  return {mv: mv, size: size, flat: flat, up: up, good: good, tip: tip};
+}
+function closeTimingTag(r, compact) {
+  if (r.action !== 'TAKE PROFIT') return '';
+  var t = closeTiming(r);
+  if (!t || (t.flat && compact)) return '';
+  return thumbPill(t.mv, t.good, t.tip, compact);
 }
 // The pill itself, shared with openTimingTag (A138).
 function thumbPill(mv, good, tip, compact) {
@@ -3992,20 +4226,27 @@ function thumbPill(mv, good, tip, compact) {
 // OPENING is the reverse of closing: a drop makes a put richer to sell, a
 // rise makes a call richer to sell. So CSP: down = green; CC: up = green.
 // Same 1-day figure as the Price Watch panel. A signal only, never a filter.
-function openTimingTag(o) {
+// openTiming() is the rule; openTimingTag() is the card's tag. The home page
+// (A140) reads the same rule.
+function openTiming(o) {
   var put = o.mode === 'CSP' || o.mode === 'DROP_CSP';
-  if (!put && o.mode !== 'CC' && o.mode !== 'SPIKE_CC' && o.mode !== 'PIO') return '';
+  if (!put && o.mode !== 'CC' && o.mode !== 'SPIKE_CC' && o.mode !== 'PIO') return null;
   var pw = (data.price_watch || []).filter(function(p){ return p.ticker === o.ticker; })[0];
   var mv = pw ? pw.chg_1d_pct : null;
-  if (typeof mv !== 'number' || !isFinite(mv)) return '';
+  if (typeof mv !== 'number' || !isFinite(mv)) return null;
   var size = Math.abs(mv).toFixed(1), flat = size === '0.0', up = mv > 0;
   var good = put ? !up : up;
   var tip = o.ticker + (flat ? ' flat' : (up ? ' up ' : ' down ') + size + '%') + ' on the day at the last scan (' + (data.scan_time || 'time unknown') + '). '
     + (flat ? 'The move neither helps nor hurts selling this ' : 'That move by itself makes the premium ' + (good ? 'higher' : 'lower') + ' when you sell this ')
     + (put ? 'put.' : 'call.');
-  return ' ' + (flat ? '' : thumbPill(mv, good, tip, true))
-    + ' <span style="font-size:11px;font-weight:700;color:' + (flat ? '#4b5563' : up ? '#166534' : '#991b1b') + '">'
-    + (flat ? '' : up ? '+' : '&minus;') + size + '%</span>';
+  return {mv: mv, size: size, flat: flat, up: up, good: good, tip: tip};
+}
+function openTimingTag(o) {
+  var t = openTiming(o);
+  if (!t) return '';
+  return ' ' + (t.flat ? '' : thumbPill(t.mv, t.good, t.tip, true))
+    + ' <span style="font-size:11px;font-weight:700;color:' + (t.flat ? '#4b5563' : t.up ? '#166534' : '#991b1b') + '">'
+    + (t.flat ? '' : t.up ? '+' : '&minus;') + t.size + '%</span>';
 }
 
 function card(r, bg, accent) {
@@ -4266,12 +4507,12 @@ function heldCell(r) {
 
 // Total row under the CSP/CC table (John, 2026-12-02: "make total in the
 // bottom ... the absolute profit or loss from all open positions"). Same
-// rule as openCspPnl(): only live chain prices (chain / chain_near) are
+// rule as openOptPnl(): only live chain prices (chain / chain_near) are
 // summed; a row on a broker mark (can be a day old) is left out and named.
 // P&L = sum of the rows' own pnl_dollar, so the total equals the column.
 // Follows the account filter, like the rows above it.
 function actionsTotalRow(rows, accountFilter) {
-  var isPriced = function(r) { return r.mark_src === 'chain' || r.mark_src === 'chain_near'; };
+  var isPriced = isChainMark;   // the one live-price rule (A111 / A117)
   var priced   = rows.filter(isPriced);
   var unpriced = rows.filter(function(r) { return !isPriced(r); });
   var credit = 0, close = 0, pnl = 0, byType = {};
