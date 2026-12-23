@@ -47,7 +47,9 @@ GitHub Pages. This repo is the VIEW; the scanner repo is the source of truth.
   the banner never showed before. "The scan is old" is `scanOverdue()`: no
   scan from the last scan day (today after 8:00 AM PT on a weekday, else
   the weekday before) — never a plain count of hours, which is true every
-  weekend. The header badge still uses the hours rule.
+  weekend. The header badge uses the same rule since A142: "Scan overdue"
+  or the state at the last scan — never "token may have expired" from the
+  age alone. Both read one `overdue` value inside `schwabHealth()`.
 - **Opportunities** — CSP, CC, LEAPS, Convexity, Bull Call Spread, Spike CC,
   Post-Drop filters. LEAPS and Convexity have sortable table views.
 - **Positions** — current holdings. Positions-table rows are one block per

@@ -1036,11 +1036,17 @@ function schwabHealth() {
   var r = {badge: '⚪ Schwab status unknown', color: '#6b7280', banner: '', bannerRed: false};
   var qErr = ss && ss.quotes_error ? ss.quotes_error : 'no quotes';
 
-  // Badge (header): scan older than 8 h is flagged.
+  // Badge (header). A142: an old scan is flagged only when a newer one was
+  // due (scanOverdue, the banner's rule). The rule before it, "older than
+  // 8 h", said "token may have expired" each evening and through each
+  // weekend with a healthy token. Not overdue = the state at the last scan.
+  var overdue = scanOverdue(sd);
   if (ss && ss.token_ok === false) {
     r.badge = '🔴 Schwab rejected the token — renew on Windows'; r.color = '#991b1b';
-  } else if (ageH > 8) {
-    r.badge = '🟡 Schwab · last scan ' + Math.round(ageH) + 'h ago — token may have expired'; r.color = '#92400e';
+  } else if (overdue) {
+    r.badge = sd ? '🟡 Scan overdue · last scan ' + Math.round(ageH) + 'h ago'
+                 : '🟡 Scan time cannot be read';
+    r.color = '#92400e';
   } else if (data.schwab_live === true) {
     r.badge = '🟢 Schwab live · token ok'; r.color = '#166534';
   } else if (data.schwab_live === false && ss && ss.token_ok === true) {
@@ -1056,7 +1062,7 @@ function schwabHealth() {
       + (ss.token_error ? ' (' + ss.token_error + ')' : '')
       + ' — options data is stale. Renew the token on Windows (python schwab_login.py), then run a manual scan.' + when;
     r.bannerRed = true;
-  } else if (scanOverdue(sd)) {
+  } else if (overdue) {
     r.banner = (sd ? '⚠️ A scan is overdue — the last scan is ' + Math.round(ageH) + ' h old and the data may be stale.'
                    : '⚠️ The time of the last scan cannot be read — the data may be stale.')
       + ' Check the Actions log; if Schwab rejected the token, renew it on Windows.' + when;
