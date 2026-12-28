@@ -209,7 +209,8 @@ fresh `results.json`.
   gray text was 4.0-4.8 : 1 against its background before, 8.4-10.3 : 1
   after; text under 7 : 1 went from 40.0% of all characters to 22.3%.
   What is left under 7 : 1 is COLOURED text (green, orange, red, purple,
-  blue), not gray. Not changed: John has not ruled on it. Lowest: orange
+  blue), not gray. Not changed (asked 2026-12-28, John: "Not now"; do
+  not change it until he asks). Lowest: orange
   `#d97706` figures 3.05 : 1, bright green `#16a34a` on a green tile
   3.00 : 1, `#ca8a04` on a yellow tile 2.74 : 1.
 - The active tab is bold (`.tab.active{font-weight:700}`): with dark
