@@ -53,6 +53,12 @@ GitHub Pages. This repo is the VIEW; the scanner repo is the source of truth.
   weekend. The header badge uses the same rule since A142: "Scan overdue"
   or the state at the last scan — never "token may have expired" from the
   age alone. Both read one `overdue` value inside `schwabHealth()`.
+  **A147 (2026-12-28):** a scan that Schwab's token rejection stops writes
+  no new file; the scanner adds `failed_scan` to the file of the last good
+  scan. `tokenRejectedScan()` reads it while it is later than the scan on
+  the page: red badge and red banner, before the "scan overdue" state,
+  Schwab's reply on hover (`bannerTip`). Before it the page read "Schwab
+  live · token ok" from the last good scan.
 - **Opportunities** — CSP, CC, LEAPS, Convexity, Bull Call Spread, Spike CC,
   Post-Drop filters. LEAPS and Convexity have sortable table views.
 - **Positions** — current holdings. Positions-table rows are one block per

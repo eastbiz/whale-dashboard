@@ -1033,15 +1033,19 @@ function schwabHealth() {
   // Unparseable/missing timestamp must read as stale, not as "token ok".
   var ageH = sd ? (Date.now() - sd.getTime()) / 3600000 : 99;
   var when = data.scan_time ? ' (last scan: ' + data.scan_time + ')' : '';
-  var r = {badge: '⚪ Schwab status unknown', color: '#6b7280', banner: '', bannerRed: false};
+  var r = {badge: '⚪ Schwab status unknown', color: '#6b7280', banner: '', bannerRed: false, bannerTip: ''};
   var qErr = ss && ss.quotes_error ? ss.quotes_error : 'no quotes';
+  var fs = tokenRejectedScan(sd);   // A147: a later scan that Schwab's token rejection stopped
 
   // Badge (header). A142: an old scan is flagged only when a newer one was
   // due (scanOverdue, the banner's rule). The rule before it, "older than
   // 8 h", said "token may have expired" each evening and through each
   // weekend with a healthy token. Not overdue = the state at the last scan.
   var overdue = scanOverdue(sd);
-  if (ss && ss.token_ok === false) {
+  if (fs) {
+    r.badge = '🔴 Schwab rejected the token at the ' + (fs.time || 'latest') + ' scan — renew on Windows';
+    r.color = '#991b1b';
+  } else if (ss && ss.token_ok === false) {
     r.badge = '🔴 Schwab rejected the token — renew on Windows'; r.color = '#991b1b';
   } else if (overdue) {
     r.badge = sd ? '🟡 Scan overdue · last scan ' + Math.round(ageH) + 'h ago'
@@ -1057,7 +1061,17 @@ function schwabHealth() {
 
   // Banner (top of page). An old scan is flagged only when a newer one was
   // due (A141, scanOverdue) - not overnight and not on a weekend.
-  if (ss && ss.token_ok === false) {
+  if (fs) {
+    var nRej = +fs.count || 1;
+    r.banner = (nRej > 1
+        ? '⚠️ Schwab rejected the token at the last ' + nRej + ' scans (first ' + (fs.first_time || 'time unknown')
+          + ', latest ' + (fs.time || 'time unknown') + ').'
+        : '⚠️ Schwab rejected the token at the ' + (fs.time || 'latest') + ' scan.')
+      + ' No new data: this page is the last good scan (' + (data.scan_time || 'time unknown') + ').'
+      + ' Renew the token on Windows (python schwab_login.py), then press Run Scan.';
+    r.bannerRed = true;
+    r.bannerTip = fs.detail ? 'Schwab answered ' + fs.detail : '';
+  } else if (ss && ss.token_ok === false) {
     r.banner = '⚠️ Schwab rejected the token at the last scan'
       + (ss.token_error ? ' (' + ss.token_error + ')' : '')
       + ' — options data is stale. Renew the token on Windows (python schwab_login.py), then run a manual scan.' + when;
@@ -1081,6 +1095,21 @@ function schwabHealth() {
     r.banner = '⚠️ No Schwab quotes at the last scan — the token was rejected or Schwab’s server failed; the scan log says which ("Schwab token refreshed" = token OK). Stock prices are from Yahoo.' + when;
   }
   return r;
+}
+
+// A147 (EX-94, 2026-12-28): a scan that Schwab's token rejection stops
+// writes no results.json - no option chain, 0 candidates, early return. The
+// page then held the last GOOD scan and read "Schwab live · token ok"
+// (Dec 28: the 06:32 PT scan was rejected, the page said "Scanned:
+// 2026-12-25 15:29 PT · token ok"). The scanner now adds failed_scan to the
+// file of the last good scan. It counts only while it is later than the
+// scan on the page; a good scan writes a file without it.
+function tokenRejectedScan(scanDate) {
+  var fs = data.failed_scan;
+  if (!fs || fs.reason !== 'schwab_token_rejected') return null;
+  var ft = fs.time_iso ? new Date(fs.time_iso) : null;
+  if (ft && !isNaN(ft.getTime()) && scanDate && ft.getTime() <= scanDate.getTime()) return null;
+  return fs;
 }
 
 function parseScanDate(d) {
@@ -1843,6 +1872,7 @@ function renderAll() {
     banner.style.cssText = 'position:sticky;top:0;z-index:999;text-align:center;padding:10px 16px;margin-bottom:10px;border-radius:8px;font-size:14px;font-weight:600;letter-spacing:0.01em;'
       + (_shb.bannerRed ? 'background:#b91c1c;color:#fff;' : 'background:#fef3c7;color:#92400e;border-bottom:1px solid #f59e0b;');
     banner.textContent = _shb.banner;
+    banner.title = _shb.bannerTip || '';   // A147: Schwab's own reply, on hover
   } else {
     if (banner) banner.remove();
   }
