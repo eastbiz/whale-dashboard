@@ -188,11 +188,30 @@ fresh `results.json`.
 - The ★ / † / E / ⚠ / Entry legend prints ONCE above the grid
   (`#csp-legend`), not per card. The per-card ★ reason line stays.
 
-## Text colours (2026-10-05, John: "light gray text is hard to read")
-- Darkest-to-lightest text greys are now #111827 / #374151 / #4b5563 /
-  #6b7280. Do NOT use #9ca3af, #d1d5db or lighter for TEXT (2.5:1 and
-  1.5:1 contrast on white); they stay fine for borders and backgrounds.
-- The sweep mapped text #6b7280 → #4b5563, #9ca3af → #6b7280,
-  #d1d5db / #c7ccd4 → #6b7280, plus the JS colour helpers that return a
-  text colour (flat/neutral cases). Status ternaries that use #6b7280 to
-  set a row apart from #374151 (e.g. "expired") were left alone.
+## Text colours (A149, 2026-12-28, John: "Can you make them darker")
+- **Three text grays only: `#111827` (main text), `#1f2937` (labels, table
+  headers, tabs), `#374151` (the lightest: notes, units, neutral figures,
+  the HOLD badge).** No lighter gray for TEXT. `#6b7280`, `#4b5563`,
+  `#9ca3af`, `#d1d5db` are for borders and backgrounds only.
+- Second request for the same thing. The first sweep (2026-10-05, "light
+  gray text is hard to read") stopped at `#6b7280` / `#4b5563`; later work
+  (the A140 home page and others) added more `#6b7280` text and one
+  `#9ca3af`. The A149 sweep moved every text gray one step darker:
+  `#374151` → `#111827`, `#4b5563` → `#1f2937`, `#6b7280` → `#374151`,
+  `.hm-dim` `#9ca3af` → `#374151`. The colour helpers in the script that
+  return a neutral text colour moved with them.
+- Check after any dashboard change (must print 3: two borders and the
+  HOLD card's left edge):
+  ```
+  grep -c -i "#6b7280\|#4b5563\|#9ca3af" index.html
+  ```
+- Measured on 20 views with the 2026-12-28 11:55 PT scan: the lightest
+  gray text was 4.0-4.8 : 1 against its background before, 8.4-10.3 : 1
+  after; text under 7 : 1 went from 40.0% of all characters to 22.3%.
+  What is left under 7 : 1 is COLOURED text (green, orange, red, purple,
+  blue), not gray. Not changed: John has not ruled on it. Lowest: orange
+  `#d97706` figures 3.05 : 1, bright green `#16a34a` on a green tile
+  3.00 : 1, `#ca8a04` on a yellow tile 2.74 : 1.
+- The active tab is bold (`.tab.active{font-weight:700}`): with dark
+  inactive tabs, colour alone no longer showed which tab is open.
+- Sign colours did not change (green / red / orange, scanner guide A113).
