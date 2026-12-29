@@ -216,3 +216,37 @@ fresh `results.json`.
 - The active tab is bold (`.tab.active{font-weight:700}`): with dark
   inactive tabs, colour alone no longer showed which tab is open.
 - Sign colours did not change (green / red / orange, scanner guide A113).
+
+## IBKR trades from the trade e-mails (A150, 2026-12-29, John: "Go live")
+The IBKR statement ends at the prior close. Since A150 the scanner changes
+its IBKR OPTION rows by the IBKR trade e-mails sent after the statement, so
+a put John closed this morning is no longer a TAKE PROFIT row (EX-95). The
+page shows what the scanner did; it computes nothing. Data:
+`results.json` → `ibkr_email_feed` (`live`, `statement_to`,
+`pending.changes`, `pending.waiting`, `mismatch`, `stale`, `note`) and
+`email` on a changed `position_actions` / `exposure.call_spreads` row.
+- `mailFeed()` returns the feed only when `live === true`. Every list below
+  is empty with an older `results.json`.
+- **Home page, Close Candidates box:** "Closed at IBKR · from the trade
+  e-mail" — one line per short option closed after the statement
+  (`mailClosed(true)`): contract, count, day and price, and the result. A
+  closed option is no longer a row, so without this list it would vanish
+  with no trace.
+- **Actions page:** the blue note above the cards (`mailNoteHtml()`, box
+  `act-mail-note`) lists every changed contract, long calls included, the
+  e-mails that wait, and the mismatch line. It follows the account filter
+  (shown for All and IBKR).
+- **`mailTag(row)`** = the "✉ unconfirmed" mark, the scanner's sentence on
+  hover. On the Actions cards, both position tables, the spread card and
+  (glyph only) a Close Candidates row.
+- **Warnings.** `mailMismatchText()`: the newest statement against the
+  e-mails of its own day — amber, in the Close Candidates box and the
+  Actions note. `mailFeedWarning()`: the e-mail file is old or the scan
+  did not use it — its own amber bar under the Schwab bar
+  (`ibkr-mail-banner`), on every tab, because the page is then a day behind
+  for IBKR options.
+- A result is "before fees" (the e-mail has no commission) and exists only
+  for a position closed in full. Do not compute one on the page for a
+  partial close: IBKR closes one lot and the e-mail does not say which.
+- Dates come from the parts (`mailYmd()`, `mailExp()`), never
+  `new Date('YYYY-MM-DD')` (A64).

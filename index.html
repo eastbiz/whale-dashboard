@@ -185,6 +185,15 @@ table.hm-act{width:100%;border-collapse:collapse;min-width:860px;}
 .hm-ru .hm-bar i{display:block;height:100%;background:#86efac;border-radius:3px;}
 .hm-ru .hm-pc{font-family:var(--hm-mono);font-size:11.5px;white-space:nowrap;}
 .hm-ru .hm-dl{font-family:var(--hm-mono);font-size:11.5px;text-align:right;white-space:nowrap;}
+/* A150: IBKR trades from the trade e-mails, not yet in the statement */
+.hm-ml{display:grid;grid-template-columns:minmax(0,1fr) auto 62px;align-items:center;column-gap:10px;font-size:12px;color:#1f2937;padding:3px 0;cursor:pointer;}
+.hm-ml:hover{background:#f8fafc;}
+.hm-ml>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.hm-ml b{color:#111827;}
+.hm-ml .hm-pc,.hm-ml .hm-dl{font-family:var(--hm-mono);font-size:11.5px;white-space:nowrap;}
+.hm-ml .hm-dl{text-align:right;}
+.hm-ml-warn{font-size:12px;color:#92400e;background:#fef3c7;border-radius:5px;padding:4px 8px;margin-top:6px;line-height:1.45;}
+.mail-tag{display:inline-block;font-size:10px;font-weight:700;line-height:1.5;padding:0 6px;border-radius:4px;background:#e0e7ff;color:#3730a3;white-space:nowrap;cursor:help;font-family:inherit;vertical-align:middle;}
 /* CSP / CC position tables: one layout for both */
 table.hm-bk{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed;min-width:700px;}
 .hm-bk th{font-size:10px;text-transform:uppercase;letter-spacing:0.4px;color:#374151;font-weight:600;text-align:right;padding:0 6px 5px;border-bottom:1px solid #e5e7eb;vertical-align:bottom;line-height:1.25;}
@@ -445,6 +454,7 @@ table.hm-bk{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fi
       <div id="actions-summary" style="display:flex;gap:20px;align-items:center"></div>
     </div>
     <div id="act-feed-warning" style="display:none;margin:0 0 10px;padding:9px 13px;border:1px solid #fecaca;border-left:4px solid #dc2626;border-radius:8px;background:#fef2f2;color:#991b1b;font-size:13px;line-height:1.5"></div>
+    <div id="act-mail-note" style="display:none;margin:0 0 10px;padding:8px 13px;border:1px solid #c7d2fe;border-left:4px solid #4338ca;border-radius:8px;background:#eef2ff;color:#111827;font-size:13px;line-height:1.55"></div>
     <div id="actions-content" style="padding-bottom:40px"></div>
 
     <div style="margin-top:8px;padding-bottom:28px">
@@ -755,6 +765,99 @@ function fmtPnlK(v) {
 // "Live option price": the held contract's own chain quote (A111). Any other
 // mark can be a day old. One predicate for every P&L sum on the page.
 function isChainMark(r) { return !!r && (r.mark_src === 'chain' || r.mark_src === 'chain_near'); }
+
+// ── A150 (2026-12-29, John: "Go live"): IBKR option trades from the trade
+// e-mails. The IBKR statement ends at the prior close, so a put John closed
+// this morning stayed a TAKE PROFIT row all day (SPCX $115 x 10, EX-95). The
+// scanner now changes its IBKR option rows by the e-mails sent after the
+// statement (results.json -> ibkr_email_feed, live === true):
+//  - a closed option is no longer a row: mailClosed() lists it (home page
+//    Close Candidates box, Actions page note);
+//  - a row an e-mail changed carries row.email: mailTag() marks it
+//    "unconfirmed", the scanner's sentence on hover;
+//  - mismatch = the newest statement against its own day's e-mails; it is
+//    the warning John asked for (P56). mailFeedWarning() = the file is old
+//    or was not used: the top bar, because the page is then a day behind.
+// Display only - every figure is the scanner's. No "~" (A112); a result is
+// "before fees" (the e-mail has no commission) and only for a full close.
+function mailFeed() { var f = data && data.ibkr_email_feed; return (f && f.live === true) ? f : null; }
+function mailChanges() { var f = mailFeed(); return f ? ((f.pending || {}).changes || []) : []; }
+function mailClosed(shortOnly) {
+  return mailChanges().filter(function(c){ return (c.closed || 0) > 0 && (!shortOnly || c.was === 'short'); });
+}
+function mailTag(r, glyphOnly) {
+  var e = r && r.email;
+  if (!e) return '';
+  return '<span class="mail-tag" title="' + escHtml(e.text || '') + '">&#9993;' + (glyphOnly ? '' : ' unconfirmed') + '</span>';
+}
+function mailYmd(s) {            // "2026-12-28" -> "Dec 28" (A64: from the parts, never new Date('YYYY-MM-DD'))
+  var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || '');
+  return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('en-US', {month: 'short', day: 'numeric'}) : '';
+}
+function mailContract(c) {
+  return '<b>' + escHtml(c.ticker) + '</b> ' + fmtTargetDash(c.strike) + ' ' + (c.pc === 'P' ? 'put' : 'call');
+}
+function mailExp(c) {
+  var e = String(c.expiry || '');
+  return /^\d{8}$/.test(e) ? new Date(+e.slice(0, 4), +e.slice(4, 6) - 1, +e.slice(6, 8))
+    .toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric'}) : '';
+}
+function mailPx(v) { return v == null ? '' : '$' + (+v).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+// "+$6,870 (81%) before fees" - only when the scanner gives a result (a full close).
+function mailResult(c) {
+  if (c.realized_dollar == null) return '';
+  var v = c.realized_dollar, col = v >= 0 ? '#166534' : '#991b1b';
+  return ' &middot; <b style="color:' + col + '">' + (v < 0 ? '\u2212' : '+') + '$' + Math.abs(Math.round(v)).toLocaleString()
+    + (c.realized_pct == null ? '' : ' (' + Math.round(c.realized_pct) + '%)') + '</b> before fees';
+}
+function mailMismatchText() {
+  var f = mailFeed(), mm = f ? (f.mismatch || []) : [];
+  if (!mm.length) return '';
+  return '&#9888; The IBKR statement to ' + escHtml(mailYmd(f.statement_to)) + ' differs from the e-mails of that day: '
+    + mm.map(function(x){ return escHtml(x.text); }).join('; ') + '. This page uses the statement.';
+}
+// The note above the Actions cards: every contract the e-mails changed.
+function mailNoteHtml(accountFilter) {
+  var f = mailFeed();
+  if (!f || (accountFilter && accountFilter !== 'ALL' && accountFilter !== 'IBKR')) return '';
+  var ch = mailChanges(), wait = (f.pending || {}).waiting || [], warn = mailMismatchText();
+  if (!ch.length && !wait.length && !warn) return '';
+  var out = [];
+  if (ch.length) {
+    out.push('&#9993; <strong>IBKR option trades after the statement (to ' + escHtml(mailYmd(f.statement_to))
+      + '), from the IBKR trade e-mails.</strong> The next statement confirms them.');
+    ch.forEach(function(c) {
+      var parts = [];
+      if (c.opened) parts.push((+c.opened) + (c.was === 'short' ? ' sold at ' : ' bought at ') + mailPx(c.open_price));
+      if (c.closed) parts.push((+c.closed) + ' closed at ' + mailPx(c.close_price));
+      out.push('&nbsp;&nbsp;' + mailContract(c) + ' &middot; ' + mailExp(c) + ' &mdash; ' + escHtml(c.day || '') + ': ' + parts.join(', ')
+        + (c.gone ? ' &middot; position closed' : ' &middot; ' + Math.abs(+c.now_qty) + ' open now') + mailResult(c));
+    });
+  }
+  wait.forEach(function(w) {
+    out.push('&#9203; Not applied, waits for the statement: ' + escHtml(w.email || '') + ' &mdash; ' + escHtml(w.why || ''));
+  });
+  if (warn) out.push('<span style="color:#92400e">' + warn + '</span>');
+  return out.join('<br>');
+}
+// Top bar (every tab): the e-mail file is old, or the scan could not use it.
+// Then an IBKR option trade made today is not on the page, as before A150.
+function mailFeedWarning() {
+  var f = data && data.ibkr_email_feed;
+  if (!f || f.mode !== 'live' || !f.statement_to) return '';   // no statement date = the IBKR feed failed: its own warning says so
+  var st = mailYmd(f.statement_to);
+  if (f.stale === true) {
+    var w = f.written ? new Date(f.written) : null;
+    var when = (w && !isNaN(w.getTime())) ? w.toLocaleString('en-US', {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'}) : 'time unknown';
+    return '\u26A0\uFE0F The IBKR trade e-mail file is old (last update ' + when + '). An IBKR option trade made after that time is not on this page. '
+      + 'Check the Google script and its GitHub token.';
+  }
+  if (f.live !== true) {
+    return '\u26A0\uFE0F The last scan did not use the IBKR trade e-mails (' + (f.note || 'reason not given')
+      + '). IBKR option trades after ' + st + ' are not on this page.';
+  }
+  return '';
+}
 
 // Open CSP / CC P&L summary (John, 2026-11-13; calls added with the A140 home
 // page). One net figure hides the losers (on 2026-11-11 the book read +26%
@@ -1881,6 +1984,23 @@ function renderAll() {
   } else {
     if (banner) banner.remove();
   }
+  // A150: the IBKR trade e-mail file is old or was not used (amber, its own bar).
+  let mailBar = document.getElementById('ibkr-mail-banner');
+  var _mfw = '';
+  try { _mfw = mailFeedWarning(); } catch(e) { console.error('mailFeedWarning:', e); }
+  if (_mfw) {
+    if (!mailBar) {
+      mailBar = document.createElement('div');
+      mailBar.id = 'ibkr-mail-banner';
+      var appEl2 = document.querySelector('.app');
+      var after = document.getElementById('schwab-stale-banner');
+      if (after) after.after(mailBar); else if (appEl2) appEl2.prepend(mailBar);
+    }
+    mailBar.style.cssText = 'text-align:center;padding:9px 16px;margin-bottom:10px;border-radius:8px;font-size:14px;font-weight:600;background:#fef3c7;color:#92400e;border-bottom:1px solid #f59e0b;';
+    mailBar.textContent = _mfw;
+  } else if (mailBar) {
+    mailBar.remove();
+  }
   try { renderMarket(); } catch(e) { console.error('renderMarket:', e); }
   try { renderOpps(); } catch(e) { console.error('renderOpps:', e); }
   try { renderPriceWatch(); } catch(e) { console.error('renderPriceWatch:', e); }
@@ -2183,7 +2303,8 @@ function hmCloseRow(r) {
       + '<small class="hm-mut" style="font-family:inherit;font-weight:500">' + hmMoney0(cost) + ' to close</small>';
   return '<div class="hm-cl" style="border-left-color:' + edge + '" onclick="gotoActions()" title="Open the CSP / CC Actions page">'
     + '<div class="hm-cl-main"><span class="hm-tk">' + escHtml(r.ticker) + '</span><b style="color:#111827">' + hmPosLabel(r) + ' &times; ' + (r.contracts || 0) + '</b>'
-    +   ' &middot; ' + hmExp(r.expiry, r.dte) + ' &middot; ' + (r.dte != null ? r.dte + ' days' : '') + ' &nbsp;' + hmThumb(closeTiming(r)) + '</div>'
+    +   ' &middot; ' + hmExp(r.expiry, r.dte) + ' &middot; ' + (r.dte != null ? r.dte + ' days' : '') + ' &nbsp;' + hmThumb(closeTiming(r))
+    +   (r.email ? ' ' + mailTag(r, true) : '') + '</div>'
     + '<div class="hm-cl-pnl">' + pnl + '</div>'
     + '<div class="hm-cl-why"><span class="hm-ab ' + ab[0] + '">' + ab[1] + '</span><span class="hm-txt" title="' + escHtml(r.reason || '') + '">' + escHtml(r.reason || '') + '</span></div>'
     + '</div>';
@@ -2214,6 +2335,21 @@ function hmCloseHtml() {
   } else if (!closable.length) {
     html += '<div class="hm-empty">' + (acts.length ? 'Nothing near its take-profit level.' : 'No open CSPs or CCs.') + '</div>';
   }
+  // A150: puts / short calls closed at IBKR after the statement. They are no
+  // longer rows above; without this list a close would vanish with no trace.
+  var mf = mailFeed(), closedMail = mailClosed(true), mmTxt = mailMismatchText();
+  if (closedMail.length) {
+    html += '<div class="hm-ru-lbl" title="From the IBKR trade e-mails sent after the statement (to ' + escHtml(mailYmd(mf.statement_to))
+      + '). The next statement confirms them. A result is before fees.">Closed at IBKR &middot; from the trade e-mail</div>'
+      + closedMail.map(function(c) {
+        return '<div class="hm-ml" onclick="gotoActions()" title="' + escHtml(c.text || '') + '"><span>' + mailContract(c)
+          + ' &times; ' + (+c.closed) + (c.gone ? '' : ' (' + Math.abs(+c.now_qty) + ' left)') + ' &middot; ' + hmExp(c.expiry) + '</span>'
+          + '<span class="hm-pc">' + escHtml(c.day || '') + ' at ' + mailPx(c.close_price) + '</span>'
+          + '<span class="hm-dl ' + (c.realized_dollar == null ? 'hm-mut' : hmSign(c.realized_dollar)) + '">'
+          + (c.realized_dollar == null ? '' : fmtPnlK(c.realized_dollar)) + '</span></div>';
+      }).join('');
+  }
+  if (mmTxt) html += '<div class="hm-ml-warn">' + mmTxt + '</div>';
   return html;
 }
 
@@ -3917,6 +4053,9 @@ function actionsFeedWarningHtml() {
     out.push('&#9888; <strong>IBKR positions are not live.</strong> '
       + (src === 'none' ? 'All IBKR rows are missing from this page. '
         : src === 'xml_file' ? 'The IBKR rows come from a very old file. Do not use them. '
+        : mailFeed()   // A150: option trades after that day come from the trade e-mails
+          ? ('The IBKR statement is the one to ' + (day || 'an earlier day') + '. Option trades after it come from the IBKR trade e-mails. '
+            + 'Stock trades and assignments after it are not on this page. ')
         : (day ? 'IBKR trades after ' + day + ' are not on this page. ' : 'This is an older copy. ')
           + 'A position that you closed can still show as open. ')
       + (badToken
@@ -4145,6 +4284,8 @@ function renderActions() {
   try {
     var fw = document.getElementById('act-feed-warning');
     if (fw && data) { var fh = actionsFeedWarningHtml(); fw.innerHTML = fh; fw.style.display = fh ? 'block' : 'none'; }
+    var mn = document.getElementById('act-mail-note');      // A150
+    if (mn) { var mh = data ? mailNoteHtml(window._actionsAccountFilter || 'ALL') : ''; mn.innerHTML = mh; mn.style.display = mh ? 'block' : 'none'; }
     if (!data || !data.position_actions) {
       document.getElementById('actions-content').innerHTML = '<div style="padding:40px;text-align:center;color:#374151">No position data — run a scan first</div>';
       return;
@@ -4242,6 +4383,7 @@ function spreadCard(sp) {
     +     '<span style="font-size:16px;font-weight:800;color:var(--color-text-primary)">'+escHtml(sp.ticker)+'</span>'
     +     '<span style="font-size:11px;color:#3730a3;background:#eef2ff;padding:1px 7px;border-radius:4px">Call spread</span>'
     +     '<span style="font-size:11px;color:#374151">'+escHtml(sp.account)+'</span>'
+    +     mailTag(sp)
     +   '</div>'
     +   '<div style="display:flex;gap:16px;flex-wrap:wrap">'
     +     metric('Long / short', fmtTargetDash(sp.long_strike)+' / '+fmtTargetDash(sp.short_strike)+' &times; '+sp.contracts, '#111827')
@@ -4368,6 +4510,7 @@ function card(r, bg, accent) {
     +     '<span style="font-size:16px;font-weight:800;color:var(--color-text-primary)">'+r.ticker+'</span>'
     +     '<span style="font-size:11px;color:#1f2937;background:var(--color-background-secondary);padding:1px 7px;border-radius:4px">'+fmtPosType(r.type)+'</span>'
     +     '<span style="font-size:11px;color:#374151">'+r.account+'</span>'
+    +     mailTag(r)
     +     earnBadge
     +   '</div>'
     +   '<div style="display:flex;gap:16px;flex-wrap:wrap">'
@@ -4580,7 +4723,7 @@ function renderActionsTable() {
         + '<div style="font-size:10px;color:#374151;white-space:nowrap">BE $' + r.breakeven + '</div></td>'
       + '<td style="padding:6px 5px;text-align:center">' + earnHtml + '</td>'
       + '<td style="padding:6px 8px">'
-        + '<span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:4px;background:' + actionBg(r.action) + ';color:' + actionColor(r.action) + '">' + escHtml(r.action) + '</span> ' + closeTimingTag(r, true)
+        + '<span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:4px;background:' + actionBg(r.action) + ';color:' + actionColor(r.action) + '">' + escHtml(r.action) + '</span> ' + closeTimingTag(r, true) + ' ' + mailTag(r)
         + '<div style="font-size:11px;color:#111827;margin-top:3px">' + escHtml(r.reason || '') + '</div></td>'
       + '</tr>';
   }).join('');
@@ -4763,7 +4906,7 @@ function renderLeapsPositionsTable() {
       + '<td style="padding:6px 5px;text-align:right;font-family:monospace">' + (hi ? '$' + hi.toFixed(2) : '&#8212;')
         + (fromHi != null ? '<div style="font-size:10px;color:#374151;white-space:nowrap">' + (fromHi >= 0 ? '+' : '') + fromHi.toFixed(1) + '%</div>' : '') + '</td>'
       + '<td style="padding:6px 8px">'
-        + '<span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:4px;background:' + noteBg(r.action) + ';color:' + noteColor(r.action) + '">' + escHtml(r.action) + '</span>'
+        + '<span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:4px;background:' + noteBg(r.action) + ';color:' + noteColor(r.action) + '">' + escHtml(r.action) + '</span> ' + mailTag(r)
         + '<div style="font-size:11px;color:#111827;margin-top:3px">' + escHtml(r.reason || '') + '</div></td>'
       + '</tr>';
   }).join('');
