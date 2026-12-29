@@ -250,3 +250,22 @@ page shows what the scanner did; it computes nothing. Data:
   partial close: IBKR closes one lot and the e-mail does not say which.
 - Dates come from the parts (`mailYmd()`, `mailExp()`), never
   `new Date('YYYY-MM-DD')` (A64).
+- **Between two scans (A151, 2026-12-29, John: "Build republish job").** A
+  job in the scanner repository (`ibkr_email_republish.py`) pushes a new
+  `results.enc.json` when a new IBKR trade e-mail arrives: the LAST SCAN's
+  file with the IBKR option rows changed by the e-mails. `scan_time` is
+  still the scan's; `ibkr_email_feed.republish` = `{time, scan_time}`.
+  - `mailRepublish()` returns that block while its `scan_time` is the
+    page's. The header then reads "Scanned: … · ✉ IBKR trades 12:50 PT"
+    (`loadData()`; the full sentence on hover), and the Actions note adds
+    "Added at 12:50 PT; prices are from the 12:05 PT scan."
+  - **Every price on such a page is the last scan's.** Do not show the
+    republish time as the scan time, and do not use it in `scanOverdue()`
+    or the Schwab badge — those are about the scan.
+  - A short option opened after the scan has `mark_src` "email_fill"
+    (`isMailFill()`): mark = the fill price ("your fill"), no P&L figure
+    ("new · next scan" on the Actions table, "new — priced at next scan" on
+    a card). It is not a chain mark, so the home page tables print "not
+    priced" and no total counts it. Never print "price stale" for it: the
+    price is not old, there is none yet.
+  - The page has no auto-refresh: John reloads it (or presses Refresh).

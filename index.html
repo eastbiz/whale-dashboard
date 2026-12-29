@@ -790,6 +790,22 @@ function mailTag(r, glyphOnly) {
   if (!e) return '';
   return '<span class="mail-tag" title="' + escHtml(e.text || '') + '">&#9993;' + (glyphOnly ? '' : ' unconfirmed') + '</span>';
 }
+// A151: between two scans a job adds the IBKR option trades of new trade
+// e-mails to the LAST SCAN's page (scanner repo, ibkr_email_republish.py).
+// It changes the IBKR option rows and the counts made from them, nothing
+// else: every price is still the scan's. f.republish = {time, scan_time};
+// the header and the Actions note say when. A short option opened after the
+// scan has no scan price: its row has mark_src "email_fill" (mark = the fill
+// price, P&L 0) and prints "new - priced at next scan", never "price stale".
+function mailRepublish() {
+  var f = mailFeed(), r = f && f.republish;
+  return (r && r.time && r.scan_time === data.scan_time) ? r : null;
+}
+function mailRepubClock(r) {     // "12:50 PT" when it is the scan's day, else the full time
+  var t = String(r.time || ''), sc = String(r.scan_time || '');
+  return t.slice(0, 10) === sc.slice(0, 10) ? t.slice(11) : t;
+}
+function isMailFill(r) { return !!r && r.mark_src === 'email_fill'; }
 function mailYmd(s) {            // "2026-12-28" -> "Dec 28" (A64: from the parts, never new Date('YYYY-MM-DD'))
   var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || '');
   return m ? new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('en-US', {month: 'short', day: 'numeric'}) : '';
@@ -825,7 +841,9 @@ function mailNoteHtml(accountFilter) {
   var out = [];
   if (ch.length) {
     out.push('&#9993; <strong>IBKR option trades after the statement (to ' + escHtml(mailYmd(f.statement_to))
-      + '), from the IBKR trade e-mails.</strong> The next statement confirms them.');
+      + '), from the IBKR trade e-mails.</strong> The next statement confirms them.'
+      + (mailRepublish() ? ' Added at ' + escHtml(mailRepubClock(mailRepublish())) + '; prices are from the '
+          + escHtml(String(data.scan_time || '').slice(11)) + ' scan.' : ''));
     ch.forEach(function(c) {
       var parts = [];
       if (c.opened) parts.push((+c.opened) + (c.was === 'short' ? ' sold at ' : ' bought at ') + mailPx(c.open_price));
@@ -1237,7 +1255,17 @@ async function loadData() {
   try {
     data = await fetchResults();
     renderAll();
-    document.getElementById('last-scan').textContent = 'Scanned: ' + (data.scan_time || '&#8212;');
+    var _ls = document.getElementById('last-scan');
+    _ls.textContent = 'Scanned: ' + (data.scan_time || '&#8212;');
+    // A151: IBKR option trades were added from the trade e-mails after the scan.
+    var _rp = mailRepublish();
+    if (_rp) {
+      var _sp = document.createElement('span');
+      _sp.textContent = ' \u00B7 \u2709 IBKR trades ' + mailRepubClock(_rp);
+      _sp.title = 'IBKR option trades from the trade e-mails were added at ' + _rp.time
+        + '. Prices and all other figures are from the ' + (data.scan_time || '') + ' scan.';
+      _ls.appendChild(_sp);
+    }
     // Schwab status — token and quotes apart (A114), plus scan age.
     var schwabEl = document.getElementById('schwab-status');
     if (schwabEl) {
@@ -4516,7 +4544,7 @@ function card(r, bg, accent) {
     +   '<div style="display:flex;gap:16px;flex-wrap:wrap">'
     +     metric('Strike', '$'+r.strike+' &times; '+r.contracts, '#111827')
     +     metric('DTE', (r.dte||0)+' days · '+fmtExpiry(r.expiry), dteColor)
-    +     metric('P&amp;L', _markStale ? '&#9888; price stale &mdash; check live' : fmtPnl(r), pnlColor, pnlBg)
+    +     metric('P&amp;L', isMailFill(r) ? 'new &mdash; priced at next scan' : _markStale ? '&#9888; price stale &mdash; check live' : fmtPnl(r), pnlColor, pnlBg)
     +     metric('Cushion', (r.dist_to_be_pct||0)+'% · $'+(r.underlying||0)+' vs BE $'+(r.breakeven||0), beColor)
     +     metric('Breakeven', '$'+r.breakeven, '#1e40af')
     +     (r.cso ? metric('Cash obligation', '$'+(r.cso).toLocaleString(), '#111827') : '')
@@ -4709,10 +4737,14 @@ function renderActionsTable() {
       + '<td style="padding:6px 5px;text-align:right;font-family:monospace">$' + (r.premium_received || 0).toFixed(2)
         + '<div style="font-size:10px;color:#374151;white-space:nowrap">$' + Math.round(d.totalCredit).toLocaleString() + ' credit</div></td>'
       + '<td style="padding:6px 5px;text-align:right;font-family:monospace' + (stale ? ';color:#92400e' : '') + '">$' + (r.mark || 0).toFixed(2)
-        + (stale ? '<div style="font-size:9px;color:#92400e;white-space:nowrap">stale</div>' : '') + '</td>'
-      + '<td style="padding:6px 5px;text-align:right;font-family:monospace;font-weight:700;color:' + pnlColor + ';background:' + pnlTileBg(r.pnl_dollar, stale) + '">'
+        + (stale ? '<div style="font-size:9px;color:#92400e;white-space:nowrap">' + (isMailFill(r) ? 'your fill' : 'stale') + '</div>' : '') + '</td>'
+      + (isMailFill(r)
+        // A151: opened after the scan - no scan price, so no P&L figure.
+        ? '<td style="padding:6px 5px;text-align:right;font-weight:700;color:#92400e;background:#fef3c7" title="Opened after the last scan (IBKR trade e-mail). The next scan prices it.">new'
+          + '<div style="font-size:10px;font-weight:400;white-space:nowrap">next scan</div></td>'
+        : '<td style="padding:6px 5px;text-align:right;font-family:monospace;font-weight:700;color:' + pnlColor + ';background:' + pnlTileBg(r.pnl_dollar, stale) + '">'
         + fmtPct((r.profit_pct_raw !== undefined && r.profit_pct_raw !== null) ? r.profit_pct_raw : r.profit_pct)
-        + '<div style="font-size:10px">' + (r.pnl_dollar >= 0 ? '+' : '-') + '$' + Math.abs(Math.round(r.pnl_dollar || 0)).toLocaleString() + '</div></td>'
+        + '<div style="font-size:10px">' + (r.pnl_dollar >= 0 ? '+' : '-') + '$' + Math.abs(Math.round(r.pnl_dollar || 0)).toLocaleString() + '</div></td>')
       + '<td style="padding:6px 5px;text-align:right;font-family:monospace;border-left:2px solid #e5e7eb">$' + Math.round(d.remainingVal).toLocaleString()
         + '<div style="font-size:10px;color:#374151;white-space:nowrap">' + (r.remaining_prem || 0) + '% left</div></td>'
       + '<td style="padding:6px 5px;text-align:right;font-family:monospace">' + (d.annRoi != null ? d.annRoi.toFixed(0) + '%' : '&#8212;') + '</td>'
