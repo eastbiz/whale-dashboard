@@ -269,3 +269,14 @@ page shows what the scanner did; it computes nothing. Data:
     priced" and no total counts it. Never print "price stale" for it: the
     price is not old, there is none yet.
   - The page has no auto-refresh: John reloads it (or presses Refresh).
+
+## Logo = home, and the browser Back button (2026-12-30, John)
+
+- The logo "Whale Intelligence" is a link to the home page: `goHome()` clicks
+  the Market tab's own button and scrolls to the top.
+- The browser Back / Forward buttons move between the tabs. `showTab()` adds
+  one history entry per tab CHANGE (`history.pushState`, state only — the
+  address does not change, so `?token=` stays). `popstate` clicks the tab's
+  own button (`tabButton(name)`), so its render call runs as on a click.
+  `tabButton()` finds a button by its `onclick="showTab('name'…"` text: a new
+  tab must keep that form. Filters inside a tab are NOT history entries.

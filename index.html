@@ -243,7 +243,7 @@ table.hm-bk{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fi
 <div class="app">
 
   <div class="hdr">
-    <div class="logo">&#x1F40B; Whale Intelligence</div>
+    <div class="logo" onclick="goHome()" title="Go to the home page (Market)" style="cursor:pointer;user-select:none">&#x1F40B; Whale Intelligence</div>
     <div class="hdr-right">
       <span class="last-scan" id="last-scan">Loading...</span>
       <span id="schwab-status" style="font-size:11px;color:#1f2937;margin-left:8px"></span>
@@ -5348,12 +5348,42 @@ function fmtTargetDash(v) {
   return '$' + (Math.abs(n - Math.round(n)) < 0.005 ? Math.round(n).toLocaleString('en-US') : n.toFixed(2));
 }
 
+// The browser Back / Forward buttons move between the tabs: each tab change
+// adds one history entry (state only, the address does not change, so the
+// ?token= of the Run Scan button stays). popstate clicks the tab's own
+// button, so its render call runs as on a normal click.
+var _tabFromHistory = false;
 function showTab(name, btn) {
+  var cur = document.querySelector('.page.active');
+  var changed = !cur || cur.id !== 'page-' + name;
   document.querySelectorAll('.page').forEach(function(p){ p.classList.remove('active'); });
   document.querySelectorAll('.tab').forEach(function(t){ t.classList.remove('active'); });
   document.getElementById('page-' + name).classList.add('active');
   btn.classList.add('active');
+  if (changed && !_tabFromHistory) {
+    try { history.pushState({ tab: name }, ''); } catch (e) {}
+  }
 }
+function tabButton(name) {
+  var btns = document.querySelectorAll('.tabs .tab');
+  for (var i = 0; i < btns.length; i++) {
+    if ((btns[i].getAttribute('onclick') || '').indexOf("showTab('" + name + "'") === 0) return btns[i];
+  }
+  return null;
+}
+// The logo: back to the home page (Market tab), top of the page.
+function goHome() {
+  var b = tabButton('market');
+  if (b) b.click();
+  window.scrollTo(0, 0);
+}
+try { history.replaceState({ tab: 'market' }, ''); } catch (e) {}
+window.addEventListener('popstate', function(ev) {
+  var b = tabButton((ev.state && ev.state.tab) || 'market');
+  if (!b) return;
+  _tabFromHistory = true;
+  try { b.click(); } finally { _tabFromHistory = false; }
+});
 
 loadData();
 </script>
